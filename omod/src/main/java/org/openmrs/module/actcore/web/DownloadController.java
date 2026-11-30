@@ -29,13 +29,13 @@ import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.ActCorePrivileges;
 import org.openmrs.module.actcore.api.DownloadLogService;
 import org.openmrs.module.actcore.api.FormDownloadService;
-import org.openmrs.module.actcore.api.impl.Names;
 import org.openmrs.module.actcore.api.search.DownloadSearchCriteria;
 import org.openmrs.module.actcore.model.DownloadLogItem;
 import org.openmrs.module.actcore.model.DownloadPage;
 import org.openmrs.module.actcore.model.FormDownloadChoice;
 import org.openmrs.module.actcore.model.FormDownloadFilters;
 import org.openmrs.module.actcore.model.FormDownloadTable;
+import org.openmrs.module.actcore.utils.MetadataNames;
 import org.openmrs.module.webservices.rest.SimpleObject;
 import org.openmrs.module.webservices.rest.web.ConversionUtil;
 import org.openmrs.module.webservices.rest.web.RestConstants;
@@ -288,7 +288,8 @@ public class DownloadController extends ActCoreRestController {
 				labels.add(StringUtils.isBlank(label == null ? null : label.toString()) ? concept.getName().getName()
 				        : StringUtils.left(label.toString().trim(), MAX_LABEL));
 			}
-			choices.add(new FormDownloadChoice(form, Names.shown("Form", form.getUuid(), form.getName()), concepts, labels));
+			choices.add(
+			    new FormDownloadChoice(form, MetadataNames.shown("Form", form.getUuid(), form.getName()), concepts, labels));
 		}
 		return choices;
 	}

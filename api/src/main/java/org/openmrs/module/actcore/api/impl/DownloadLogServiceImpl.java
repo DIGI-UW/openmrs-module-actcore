@@ -32,6 +32,9 @@ import org.openmrs.module.actcore.model.DownloadLogEntry;
 import org.openmrs.module.actcore.model.DownloadPage;
 import org.openmrs.module.actcore.model.DownloadRecord;
 import org.openmrs.module.actcore.model.LogUser;
+import org.openmrs.module.actcore.utils.MetadataNames;
+import org.openmrs.module.actcore.utils.ProxyPrivileges;
+import org.openmrs.module.actcore.utils.Refusals;
 import org.openmrs.util.PrivilegeConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,10 +60,10 @@ public class DownloadLogServiceImpl extends BaseOpenmrsService implements Downlo
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void recordDownload(Integer formId, String detail) {
 		if (detail != null && detail.getBytes(StandardCharsets.UTF_8).length > ActCoreConstants.MAX_DOWNLOAD_DETAIL_BYTES) {
-			throw Rows.refusal("download", "Too many or too long columns and filters to record");
+			throw Refusals.refusal("download", "Too many or too long columns and filters to record");
 		}
 		if (detail != null && DownloadDetails.read(detail) == null) {
-			throw Rows.refusal("download", "A download's detail must be a JSON object of the shape a download records");
+			throw Refusals.refusal("download", "A download's detail must be a JSON object of the shape a download records");
 		}
 		int userId = Context.getAuthenticatedUser().getUserId();
 		dao.saveDownloadRecord(new DownloadRecord(userId, formId, detail, new Date()));
@@ -83,7 +86,7 @@ public class DownloadLogServiceImpl extends BaseOpenmrsService implements Downlo
 		}
 		String chosenForm = null;
 		if (StringUtils.isNotBlank(filter.getFormUuid())) {
-			Form form = Names.proxied(PrivilegeConstants.GET_FORMS,
+			Form form = ProxyPrivileges.proxied(PrivilegeConstants.GET_FORMS,
 			    () -> Context.getFormService().getFormByUuid(filter.getFormUuid().trim()));
 			if (form == null) {
 				return page;
@@ -112,7 +115,7 @@ public class DownloadLogServiceImpl extends BaseOpenmrsService implements Downlo
 			download.setDate(entry.getDate());
 			download.setUser(users.get(entry.getUserUuid()));
 			download.setFormUuid(entry.getFormUuid());
-			download.setFormName(Names.shown("Form", entry.getFormUuid(), entry.getFormName()));
+			download.setFormName(MetadataNames.shown("Form", entry.getFormUuid(), entry.getFormName()));
 			matching.add(download);
 		}
 		int start = Math.min(Math.max(filter.getStartIndex(), 0), matching.size());

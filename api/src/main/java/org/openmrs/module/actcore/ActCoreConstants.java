@@ -19,9 +19,10 @@ import java.util.Map;
  * The names that ACT Core shares with its config.xml, its database and the modules it depends on:
  * the global properties it declares, the one core keeps of whether it is started, its user
  * property, its tables, and the privileges of other modules that it checks or proxies, the page
- * sizes of its logs, and the patient fields a download may choose. Each is spelled here once, and
- * the code refers to it through these constants. The config.xml describes each global property. ACT
- * Core's own privileges are in {@link ActCorePrivileges}.
+ * sizes of its logs, the patient fields a download may choose, and the run chart metrics with the
+ * limits on a run chart's range. Each is spelled here once, and the code refers to it through these
+ * constants. The config.xml describes each global property. ACT Core's own privileges are in
+ * {@link ActCorePrivileges}.
  */
 public final class ActCoreConstants {
 	
@@ -230,6 +231,31 @@ public final class ActCoreConstants {
 		fields.put("age", "Age");
 		DOWNLOAD_PATIENT_FIELDS = Collections.unmodifiableMap(fields);
 	}
+	
+	/**
+	 * The run chart metric that the run charts report does not give, which is counted from the report's
+	 * list of the patients on BPG by replaying their adherence: the patients on BPG whose adherence on
+	 * the day was at least 80% and who were covered that day.
+	 */
+	public static final String RUN_CHART_ADHERENT = "active_registrants_adherent";
+	
+	/**
+	 * ACT 2.0's eight run chart metrics, in the order they are charted. consultation_visit_total and
+	 * active_registrants_rhd are not among them, as they serve only as denominators.
+	 */
+	public static final List<String> RUN_CHART_METRICS = Collections.unmodifiableList(Arrays.asList("total_registrants",
+	    "active_registrants", "active_registrants_seen_last_7_months", "active_registrants_prescribed_prophylaxis",
+	    RUN_CHART_ADHERENT, "consultation_visits_with_echocardiogram_resulted", "consultation_visits_with_intervention",
+	    "interventions_completed"));
+	
+	/**
+	 * The most run chart points one request may calculate, since MariaDB stops a recursive query at
+	 * 1000 iterations.
+	 */
+	public static final int RUN_CHART_MOST_POINTS = 1000;
+	
+	/** The longest range, in days, that may be charted in daily points. */
+	public static final int RUN_CHART_MOST_DAILY_DAYS = 92;
 	
 	private ActCoreConstants() {
 	}

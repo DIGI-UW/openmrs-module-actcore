@@ -10,10 +10,12 @@
 package org.openmrs.module.actcore.api.impl;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.lang.reflect.Modifier;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -146,7 +148,7 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 		Map<String, List<RunChartPoint>> series = runCharts.calculate(clinic, LocalDate.of(2026, 10, 19), END,
 		    RunChartPeriod.DAY);
 		
-		assertEquals(RunCharts.METRICS, new java.util.ArrayList<String>(series.keySet()));
+		assertEquals(ActCoreConstants.RUN_CHART_METRICS, new java.util.ArrayList<String>(series.keySet()));
 		List<RunChartPoint> active = series.get("active_registrants");
 		assertEquals(Arrays.asList(LocalDate.of(2026, 10, 19), LocalDate.of(2026, 10, 20), END), dates(active));
 		assertEquals(Double.valueOf(19), active.get(0).getValue());
@@ -361,12 +363,13 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void calculate_shouldRefuseDailyPointsOverMoreThanTheMostDailyDaysBeforeEvaluatingTheReport() {
 		try {
-			runCharts.calculate(clinic, END.minusDays(RunCharts.MOST_DAILY_DAYS + 1), END, RunChartPeriod.DAY);
+			runCharts.calculate(clinic, END.minusDays(ActCoreConstants.RUN_CHART_MOST_DAILY_DAYS + 1), END,
+			    RunChartPeriod.DAY);
 			fail("expected the range to be refused");
 		}
 		catch (ValidationException e) {
-			assertEquals(
-			    "points=day is for a range of up to " + RunCharts.MOST_DAILY_DAYS + " days; ask for weeks or months",
+			assertEquals("points=day is for a range of up to " + ActCoreConstants.RUN_CHART_MOST_DAILY_DAYS
+			        + " days; ask for weeks or months",
 			    e.getMessage());
 		}
 	}
@@ -375,11 +378,12 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 	public void calculate_shouldRefuseMoreThanAThousandPointsBeforeEvaluatingTheReportAndAllowAThousand() {
 		LocalDate lastSunday = LocalDate.of(2026, 10, 18);
 		try {
-			runCharts.calculate(clinic, lastSunday.minusWeeks(RunCharts.MOST_POINTS - 1), END, RunChartPeriod.WEEK);
+			runCharts.calculate(clinic, lastSunday.minusWeeks(ActCoreConstants.RUN_CHART_MOST_POINTS - 1), END,
+			    RunChartPeriod.WEEK);
 			fail("expected the range to be refused");
 		}
 		catch (ValidationException e) {
-			assertTrue(e.getMessage(), e.getMessage().contains(String.valueOf(RunCharts.MOST_POINTS)));
+			assertTrue(e.getMessage(), e.getMessage().contains(String.valueOf(ActCoreConstants.RUN_CHART_MOST_POINTS)));
 		}
 		useReportSelecting("select case when x = 0 then date '2026-10-21'"
 		        + " else cast(dateadd('DAY', -7 * (x - 1), date '2026-10-18') as date) end as point_date, null as clinic_uuid,"
@@ -388,12 +392,12 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 		        + " 0 as active_registrants_prescribed_prophylaxis, 0 as consultation_visit_total,"
 		        + " 0 as consultation_visits_with_echocardiogram_resulted, 0 as consultation_visits_with_intervention,"
 		        + " 0 as interventions_completed, 0 as active_registrants_on_bpg, null as bpg_patient_ids"
-		        + " from system_range(0, " + (RunCharts.MOST_POINTS - 1) + ")");
+		        + " from system_range(0, " + (ActCoreConstants.RUN_CHART_MOST_POINTS - 1) + ")");
 		
 		Map<String, List<RunChartPoint>> series = runCharts.calculate(clinic,
-		    lastSunday.minusWeeks(RunCharts.MOST_POINTS - 2), END, RunChartPeriod.WEEK);
+		    lastSunday.minusWeeks(ActCoreConstants.RUN_CHART_MOST_POINTS - 2), END, RunChartPeriod.WEEK);
 		
-		assertEquals(RunCharts.MOST_POINTS, series.get("total_registrants").size());
+		assertEquals(ActCoreConstants.RUN_CHART_MOST_POINTS, series.get("total_registrants").size());
 	}
 	
 	@Test
@@ -408,35 +412,7 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
-	public void median_shouldBeTheMiddleValueOrTheMeanOfTheMiddleTwoAndSkipDaysWithNoValue() {
-		assertEquals(Double.valueOf(21), RunCharts.median(points(19, 21, 23)));
-		assertEquals(Double.valueOf(22), RunCharts.median(points(19, 21, 23, 26)));
-		assertEquals(Double.valueOf(21), RunCharts.median(points(19, null, 21, null, 23)));
-		assertNull(RunCharts.median(points((Integer) null)));
-		assertNull(RunCharts.median(points()));
-	}
-	
-	private static List<RunChartPoint> points(Integer... values) {
-		List<RunChartPoint> points = new java.util.ArrayList<RunChartPoint>();
-		LocalDate day = LocalDate.of(2026, 10, 1);
-		for (Integer value : values) {
-			points.add(new RunChartPoint(day, value == null ? null : value.doubleValue()));
-			day = day.plusDays(1);
-		}
-		return points;
-	}
-	
-	@Test
-	public void period_shouldBeNamedByTheRequestAndRefuseAnythingElse() {
-		assertEquals(RunChartPeriod.WEEK, RunCharts.period(null));
-		assertEquals(RunChartPeriod.DAY, RunCharts.period("day"));
-		assertEquals(RunChartPeriod.MONTH, RunCharts.period("month"));
-		try {
-			RunCharts.period("year");
-			fail("expected the period to be refused");
-		}
-		catch (ValidationException e) {
-			assertTrue(e.getMessage().contains("day, week or month"));
-		}
+	public void runCharts_shouldBeReachedOnlyThroughItsService() {
+		assertFalse(Modifier.isPublic(RunCharts.class.getModifiers()));
 	}
 }

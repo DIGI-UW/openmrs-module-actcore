@@ -39,7 +39,6 @@ import org.openmrs.module.actcore.ActCoreActivator;
 import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.ActCorePrivileges;
 import org.openmrs.module.actcore.api.RunChartService;
-import org.openmrs.module.actcore.api.impl.RunCharts;
 import org.openmrs.module.actcore.model.RunChartPeriod;
 import org.openmrs.module.actcore.model.RunChartPoint;
 import org.openmrs.module.reporting.dataset.definition.SqlDataSetDefinition;
@@ -162,7 +161,7 @@ public class RunChartOnRequestContextTest extends BaseModuleWebContextSensitiveT
 		SimpleObject unnamed = controller.get(null, null, "2026-10-19", "2026-10-21", "day");
 		
 		SimpleObject metrics = (SimpleObject) named.get("metrics");
-		assertEquals(RunCharts.METRICS, new ArrayList<String>(metrics.keySet()));
+		assertEquals(ActCoreConstants.RUN_CHART_METRICS, new ArrayList<String>(metrics.keySet()));
 		assertEquals(points(named), points((SimpleObject) metrics.get("active_registrants")));
 		assertEquals(3, points((SimpleObject) metrics.get("active_registrants_seen_last_7_months")).size());
 		assertNull(unnamed.get("metric"));
