@@ -501,7 +501,13 @@
     </preConditions>
     <comment>The user who downloaded becomes the download's creator, keeping its foreign key to users</comment>
     <renameColumn tableName="actcore_download_log" oldColumnName="user_id" newColumnName="creator" columnDataType="int"/>
-    <!-- MySQL and MariaDB rename by redefining the column, which leaves it nullable. -->
+  </changeSet>
+  <!-- Apart from the rename, so a run stopped after it on MySQL or MariaDB still ends with creator required. -->
+  <changeSet id="actcore-2026-11-30-download-log-creator-required" author="mherman22">
+    <preConditions onFail="MARK_RAN">
+      <columnExists tableName="actcore_download_log" columnName="creator"/>
+    </preConditions>
+    <comment>MySQL and MariaDB rename by redefining the column, which leaves creator nullable</comment>
     <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
   </changeSet>
   <changeSet id="actcore-2026-11-30-download-log-data" author="mherman22">

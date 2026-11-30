@@ -26,7 +26,7 @@ import org.openmrs.util.DatabaseUpdater;
 public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensitiveTest {
 	
 	private static final String CHANGESETS = "'actcore-2026-11-30-download-log-data',"
-	        + " 'actcore-2026-11-30-download-log-creator'";
+	        + " 'actcore-2026-11-30-download-log-creator', 'actcore-2026-11-30-download-log-creator-required'";
 	
 	@Before
 	public void createModuleTables() {
@@ -46,10 +46,11 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 	}
 	
 	@Test
-	public void addsTheDataColumnsOnARerunAfterTheUserBecameTheCreatorAndTheRunStopped() throws Exception {
+	public void requiresACreatorOnARerunAfterTheRenameLeftItNullableAndTheRunStopped() throws Exception {
 		TransactionsInTest.inNewTransaction(() -> {
 			createTableBeforeTheChangesets();
 			sql("alter table actcore_download_log alter column user_id rename to creator");
+			sql("alter table actcore_download_log alter column creator set null");
 			sql("delete from liquibasechangelog where id in (" + CHANGESETS + ")");
 		});
 		
