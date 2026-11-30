@@ -34,6 +34,7 @@ import org.openmrs.api.ValidationException;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.api.AdherenceService;
+import org.openmrs.module.actcore.model.AdherenceDay;
 import org.openmrs.module.actcore.model.RunChartPeriod;
 import org.openmrs.module.actcore.model.RunChartPoint;
 import org.openmrs.module.reporting.dataset.DataSet;
@@ -72,15 +73,20 @@ public class RunCharts {
 	
 	/**
 	 * The metric that the report does not give, which is counted here from the BPG list and the replay:
-	 * the patients on BPG whose adherence on the day was at least 80%.
+	 * the patients on BPG whose adherence on the day was at least 80% and who were covered that day.
 	 */
 	static final String ADHERENT = "active_registrants_adherent";
 	
-	/** The columns of ACT 2.0's runchart_record that the report gives as numbers. */
-	public static final List<String> COLUMNS = Collections.unmodifiableList(Arrays.asList("total_registrants",
-	    "active_registrants", "active_registrants_seen_last_7_months", "active_registrants_prescribed_prophylaxis",
-	    "consultation_visit_total", "consultation_visits_with_echocardiogram_resulted",
-	    "consultation_visits_with_intervention", "interventions_completed"));
+	/**
+	 * The columns of ACT 2.0's runchart_record that the report gives as numbers, and
+	 * active_registrants_rhd, the active patients with the RHD category, which prescribed and adherent
+	 * are shares of, as on the care cascade (AR-219).
+	 */
+	public static final List<String> COLUMNS = Collections
+	        .unmodifiableList(Arrays.asList("total_registrants", "active_registrants", "active_registrants_rhd",
+	            "active_registrants_seen_last_7_months", "active_registrants_prescribed_prophylaxis",
+	            "consultation_visit_total", "consultation_visits_with_echocardiogram_resulted",
+	            "consultation_visits_with_intervention", "interventions_completed"));
 	
 	/** The report's columns that must hold a number in each row of the clinic charted. */
 	private static final List<String> NUMBER_COLUMNS;
@@ -92,24 +98,26 @@ public class RunCharts {
 	}
 	
 	/**
-	 * The metrics ACT 2.0 charted as a percent, each mapped to the column it is a percent of, as ACT
-	 * 2.0's dashboard_query.py does.
+	 * The metrics charted as a percent, each mapped to the column it is a percent of, as ACT 2.0's
+	 * dashboard_query.py does, except that prescribed and adherent are shares of the active RHD
+	 * patients, as on the care cascade, rather than of every active registrant, whom no diagnosis but
+	 * RHD can be prescribed for.
 	 */
 	static final Map<String, String> PERCENT_OF;
 	
 	static {
 		Map<String, String> percentOf = new HashMap<String, String>();
 		percentOf.put("active_registrants_seen_last_7_months", "active_registrants");
-		percentOf.put("active_registrants_prescribed_prophylaxis", "active_registrants");
-		percentOf.put(ADHERENT, "active_registrants");
+		percentOf.put("active_registrants_prescribed_prophylaxis", "active_registrants_rhd");
+		percentOf.put(ADHERENT, "active_registrants_rhd");
 		percentOf.put("consultation_visits_with_echocardiogram_resulted", "consultation_visit_total");
 		percentOf.put("consultation_visits_with_intervention", "consultation_visit_total");
 		PERCENT_OF = Collections.unmodifiableMap(percentOf);
 	}
 	
 	/**
-	 * ACT 2.0's eight run chart metrics, in the order they are charted. consultation_visit_total is not
-	 * among them, as it serves only as a denominator.
+	 * ACT 2.0's eight run chart metrics, in the order they are charted. consultation_visit_total and
+	 * active_registrants_rhd are not among them, as they serve only as denominators.
 	 */
 	public static final List<String> METRICS = Collections.unmodifiableList(
 	    Arrays.asList("total_registrants", "active_registrants", "active_registrants_seen_last_7_months",
@@ -276,7 +284,9 @@ public class RunCharts {
 	
 	/**
 	 * Counts, for each day, how many of the BPG patients the day's row lists were adherent on that day,
-	 * replaying each patient's history once for all the days.
+	 * replaying each patient's history once for all the days: adherence of 80% or more, and covered
+	 * that day, with the next dose not yet due, as the care cascade's Adherent step counts within
+	 * Covered today.
 	 */
 	private static Map<LocalDate, Long> adherentOf(Map<LocalDate, DataSetRow> rows, List<LocalDate> days) {
 		Map<LocalDate, Set<Integer>> listed = new HashMap<LocalDate, Set<Integer>>();
@@ -286,15 +296,15 @@ public class RunCharts {
 			listed.put(day, ids);
 			everyone.addAll(ids);
 		}
-		Map<Integer, Map<LocalDate, Double>> adherence = everyone.isEmpty()
-		        ? Collections.<Integer, Map<LocalDate, Double>> emptyMap()
+		Map<Integer, Map<LocalDate, AdherenceDay>> adherence = everyone.isEmpty()
+		        ? Collections.<Integer, Map<LocalDate, AdherenceDay>> emptyMap()
 		        : Context.getService(AdherenceService.class).getAdherenceOn(everyone, new TreeSet<LocalDate>(days));
 		Map<LocalDate, Long> adherent = new HashMap<LocalDate, Long>();
 		for (LocalDate day : days) {
 			long count = 0;
 			for (Integer id : listed.get(day)) {
-				Double value = adherence.containsKey(id) ? adherence.get(id).get(day) : null;
-				if (value != null && value >= 0.8) {
+				AdherenceDay value = adherence.containsKey(id) ? adherence.get(id).get(day) : null;
+				if (value != null && value.getAdherence() >= 0.8 && value.isCoveredOn(day)) {
 					count++;
 				}
 			}

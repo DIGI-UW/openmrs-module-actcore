@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.SortedSet;
 
+import org.openmrs.module.actcore.model.AdherenceDay;
+
 /**
  * Replays patients' adherence as ACT 2.0 would have held it on past days. The replay runs in memory
  * over the records as they stand now and writes nothing, so the run charts can show adherence on
@@ -25,24 +27,24 @@ final class AdherenceSeries {
 	}
 	
 	/**
-	 * Gets the adherence each patient held on each of the days, keyed by patient id and then by day.
-	 * Each patient's history is replayed once for all the days. A day on which the patient held no row,
-	 * or a row without adherence, is absent from that patient's map.
+	 * Gets the adherence each patient held on each of the days, with when the next dose was due, keyed
+	 * by patient id and then by day. Each patient's history is replayed once for all the days. A day on
+	 * which the patient held no row, or a row without adherence, is absent from that patient's map.
 	 *
 	 * @param histories the histories of the patients to replay, by patient id
 	 * @param days the days to replay each patient on
-	 * @return each patient's adherence by day, for each patient with a history
+	 * @return each patient's adherence and next due date by day, for each patient with a history
 	 */
-	static Map<Integer, Map<LocalDate, Double>> adherenceOn(Map<Integer, AdherenceReplay.History> histories,
+	static Map<Integer, Map<LocalDate, AdherenceDay>> adherenceOn(Map<Integer, AdherenceReplay.History> histories,
 	        SortedSet<LocalDate> days) {
-		Map<Integer, Map<LocalDate, Double>> adherence = new HashMap<Integer, Map<LocalDate, Double>>();
+		Map<Integer, Map<LocalDate, AdherenceDay>> adherence = new HashMap<Integer, Map<LocalDate, AdherenceDay>>();
 		Integer oralFirstDueDays = AdherenceRefresh.oralFirstDueDays();
 		for (Map.Entry<Integer, AdherenceReplay.History> entry : histories.entrySet()) {
-			Map<LocalDate, Double> byDay = new HashMap<LocalDate, Double>();
+			Map<LocalDate, AdherenceDay> byDay = new HashMap<LocalDate, AdherenceDay>();
 			for (Map.Entry<LocalDate, AdherenceReplay.Row> row : AdherenceReplay
 			        .replayOn(entry.getValue(), days, oralFirstDueDays).entrySet()) {
 				if (row.getValue() != null && row.getValue().adherence != null) {
-					byDay.put(row.getKey(), row.getValue().adherence);
+					byDay.put(row.getKey(), new AdherenceDay(row.getValue().adherence, row.getValue().nextDue));
 				}
 			}
 			adherence.put(entry.getKey(), byDay);

@@ -18,6 +18,7 @@ import org.openmrs.Patient;
 import org.openmrs.api.impl.BaseOpenmrsService;
 import org.openmrs.module.actcore.api.AdherenceService;
 import org.openmrs.module.actcore.api.db.AdherenceDAO;
+import org.openmrs.module.actcore.model.AdherenceDay;
 import org.openmrs.module.actcore.model.ProphylaxisSummary;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,7 +63,8 @@ public class AdherenceServiceImpl extends BaseOpenmrsService implements Adherenc
 	 */
 	@Override
 	@Transactional(readOnly = true)
-	public Map<Integer, Map<LocalDate, Double>> getAdherenceOn(Collection<Integer> patientIds, SortedSet<LocalDate> days) {
+	public Map<Integer, Map<LocalDate, AdherenceDay>> getAdherenceOn(Collection<Integer> patientIds,
+	        SortedSet<LocalDate> days) {
 		return new AdherenceRefresh(dao).adherenceOn(patientIds, days);
 	}
 }

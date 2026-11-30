@@ -19,6 +19,7 @@ import org.openmrs.annotation.Authorized;
 import org.openmrs.api.OpenmrsService;
 import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.ActCorePrivileges;
+import org.openmrs.module.actcore.model.AdherenceDay;
 import org.openmrs.module.actcore.model.ProphylaxisSummary;
 import org.openmrs.util.PrivilegeConstants;
 
@@ -78,18 +79,18 @@ public interface AdherenceService extends OpenmrsService {
 	ProphylaxisSummary getProphylaxisSummary(Patient patient, LocalDate today);
 	
 	/**
-	 * Gets the adherence each patient held on each of the days. Each patient's history is read and
-	 * replayed once for all the days.
+	 * Gets the adherence each patient held on each of the days, with when the next dose was due. Each
+	 * patient's history is read and replayed once for all the days.
 	 *
 	 * @param patientIds the patients to replay
 	 * @param days the days to replay each patient on
-	 * @return each patient's adherence by day, keyed by patient id; a day on which the patient held no
-	 *         row, or a row without adherence, is absent from that patient's map, a patient with
-	 *         nothing recorded that the refresh reads is absent, and the map is empty when either
-	 *         argument is empty
+	 * @return each patient's adherence and next due date by day, keyed by patient id; a day on which
+	 *         the patient held no row, or a row without adherence, is absent from that patient's map, a
+	 *         patient with nothing recorded that the refresh reads is absent, and the map is empty when
+	 *         either argument is empty
 	 * @throws org.openmrs.api.APIAuthenticationException when the user lacks
 	 *             {@link PrivilegeConstants#GET_OBS}
 	 */
 	@Authorized(PrivilegeConstants.GET_OBS)
-	Map<Integer, Map<LocalDate, Double>> getAdherenceOn(Collection<Integer> patientIds, SortedSet<LocalDate> days);
+	Map<Integer, Map<LocalDate, AdherenceDay>> getAdherenceOn(Collection<Integer> patientIds, SortedSet<LocalDate> days);
 }

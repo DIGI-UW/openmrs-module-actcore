@@ -40,6 +40,7 @@ import org.openmrs.api.AdministrationService;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.api.db.AdherenceDAO;
+import org.openmrs.module.actcore.model.AdherenceDay;
 import org.openmrs.module.actcore.model.ProphylaxisSummary;
 import org.openmrs.module.actcore.utils.Transactions;
 import org.openmrs.util.PrivilegeConstants;
@@ -241,15 +242,17 @@ class AdherenceRefresh {
 	}
 	
 	/**
-	 * Gets the adherence each patient held on each of the days, reading each patient's history once.
+	 * Gets the adherence each patient held on each of the days, with when the next dose was due,
+	 * reading each patient's history once.
 	 *
 	 * @param patientIds the patients to replay
 	 * @param days the days to replay each patient on
-	 * @return each patient's adherence by day, as {@link AdherenceSeries} gives it
+	 * @return each patient's adherence and next due date by day, as {@link AdherenceSeries} gives it
 	 */
-	public Map<Integer, Map<LocalDate, Double>> adherenceOn(Collection<Integer> patientIds, SortedSet<LocalDate> days) {
+	public Map<Integer, Map<LocalDate, AdherenceDay>> adherenceOn(Collection<Integer> patientIds,
+	        SortedSet<LocalDate> days) {
 		if (patientIds.isEmpty() || days.isEmpty()) {
-			return new HashMap<Integer, Map<LocalDate, Double>>();
+			return new HashMap<Integer, Map<LocalDate, AdherenceDay>>();
 		}
 		return AdherenceSeries.adherenceOn(read(patientIds), days);
 	}
