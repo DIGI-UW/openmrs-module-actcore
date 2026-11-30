@@ -60,6 +60,12 @@ public class ScreeningCounts {
 	
 	public static final int NOTES_LENGTH = 1000;
 	
+	/**
+	 * The zone where a month starts first, so a browser ahead of the server can save the month it is
+	 * in.
+	 */
+	static final ZoneId FIRST_TO_START = ZoneId.of("Etc/GMT-14");
+	
 	public static class Month {
 		
 		/** Whether the month has been saved; one that has not is all zeros. */
@@ -185,8 +191,7 @@ public class ScreeningCounts {
 	}
 	
 	private static Map<String, Integer> validated(YearMonth month, Map<String, Integer> counts, String notes) {
-		// The zone where a month starts first, so a browser ahead of the server can save the month it is in.
-		if (month.isAfter(YearMonth.now(ZoneId.of("Etc/GMT-14")))) {
+		if (month.isAfter(YearMonth.now(FIRST_TO_START))) {
 			throw new IllegalArgumentException(month + " has not started, so it has no screening counts yet");
 		}
 		for (String column : counts.keySet()) {

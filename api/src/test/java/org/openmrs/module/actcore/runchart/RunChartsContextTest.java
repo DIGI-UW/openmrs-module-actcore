@@ -152,6 +152,11 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(Double.valueOf(23.8), series.get("active_registrants_seen_last_7_months").get(2).value);
 		assertEquals(Long.valueOf(5), series.get("active_registrants_seen_last_7_months").get(2).count);
 		assertEquals(Long.valueOf(21), series.get("active_registrants_seen_last_7_months").get(2).total);
+		// 4 prescribed of the 6 active RHD patients, as the care cascade shares it, not of the 21 active.
+		RunCharts.Point prescribed = series.get("active_registrants_prescribed_prophylaxis").get(2);
+		assertEquals(Double.valueOf(66.7), prescribed.value);
+		assertEquals(Long.valueOf(4), prescribed.count);
+		assertEquals(Long.valueOf(6), prescribed.total);
 		assertEquals(Double.valueOf(25), series.get("consultation_visits_with_echocardiogram_resulted").get(2).value);
 		List<RunCharts.Point> everyClinic = runCharts.calculate(null, LocalDate.of(2026, 10, 19), END, RunCharts.Period.DAY)
 		        .get("consultation_visits_with_echocardiogram_resulted");
