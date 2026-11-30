@@ -46,7 +46,7 @@ public class HibernateDownloadLogDAO implements DownloadLogDAO {
 		StringBuilder where = new StringBuilder();
 		Map<String, Object> params = new LinkedHashMap<String, Object>();
 		if (userId != null) {
-			where.append(" and d.userId = :user");
+			where.append(" and u.userId = :user");
 			params.put("user", userId);
 		}
 		if (from != null) {
@@ -59,7 +59,7 @@ public class HibernateDownloadLogDAO implements DownloadLogDAO {
 		}
 		Query query = sessionFactory.getCurrentSession()
 		        .createQuery("select d.uuid, d.dateCreated, u.uuid, f.uuid, f.name, d.detail from DownloadRecord d"
-		                + " join User u on u.userId = d.userId left join Form f on f.formId = d.formId where 1 = 1" + where
+		                + " join d.creator u left join d.form f where 1 = 1" + where
 		                + " order by d.dateCreated desc, d.downloadId desc");
 		for (Map.Entry<String, Object> param : params.entrySet()) {
 			query.setParameter(param.getKey(), param.getValue());

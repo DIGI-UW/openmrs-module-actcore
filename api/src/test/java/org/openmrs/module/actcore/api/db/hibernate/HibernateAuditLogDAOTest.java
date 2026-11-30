@@ -125,6 +125,7 @@ public class HibernateAuditLogDAOTest extends BaseModuleContextSensitiveTest {
 		dismissal(PATIENT, flagId, 501, "2026-10-22 00:00:00");
 		dismissal(PATIENT, flagId, 501, "2026-10-23 09:00:00");
 		dismissal(PATIENT, flagId, 501, "2026-10-24 00:00:00");
+		dismissal(2, flagId, null, "2026-10-25 09:00:00");
 		
 		read(1, "Patient", "admin", "2026-10-21 09:00:00", patientUuid);
 		read(2, "Cohort", "admin", "2026-10-22 09:00:00", null);
@@ -378,9 +379,9 @@ public class HibernateAuditLogDAOTest extends BaseModuleContextSensitiveTest {
 		    Timestamp.valueOf(time).getTime(), userId, time);
 	}
 	
-	private static void dismissal(int patientId, int flagId, int userId, String time) {
+	private static void dismissal(int patientId, int flagId, Integer userId, String time) {
 		sql("insert into actcore_flag_dismissal (patient_id, flag_id, dismissed_by, date_dismissed, uuid)"
-		        + " values (%d, %d, %d, '%s', '%s')",
+		        + " values (%d, %d, %s, '%s', '%s')",
 		    patientId, flagId, userId, time, UUID.randomUUID());
 	}
 	

@@ -38,7 +38,7 @@ public class HibernateScreeningCountDAO implements ScreeningCountDAO {
 	@SuppressWarnings("unchecked")
 	public List<ScreeningCount> getCurrentCounts(Integer locationId, Date month) {
 		return sessionFactory.getCurrentSession()
-		        .createQuery("from ScreeningCount where locationId = :clinic and month = :month and voided = false")
+		        .createQuery("from ScreeningCount where location.locationId = :clinic and month = :month and voided = false")
 		        .setParameter("clinic", locationId).setParameter("month", month).list();
 	}
 	
@@ -69,7 +69,7 @@ public class HibernateScreeningCountDAO implements ScreeningCountDAO {
 		}
 		select.append(" from ScreeningCount where voided = false and month >= :start and month <= :end");
 		if (locationIds != null) {
-			select.append(" and locationId in (:clinics)");
+			select.append(" and location.locationId in (:clinics)");
 		}
 		Query query = sessionFactory.getCurrentSession().createQuery(select.toString());
 		query.setParameter("start", start).setParameter("end", end);

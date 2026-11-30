@@ -35,8 +35,8 @@ public interface FormDownloadService extends OpenmrsService {
 	
 	/**
 	 * Builds a download of the forms chosen and records it in the download log, as
-	 * {@link DownloadLogService#recordDownload(Integer, String)} does, before returning it, so that no
-	 * download goes unrecorded. A download of several forms always has a row per patient.
+	 * {@link DownloadLogService#recordDownload(org.openmrs.Form, String)} does, before returning it, so
+	 * that no download goes unrecorded. A download of several forms always has a row per patient.
 	 *
 	 * @param choices the forms and the questions chosen of each; at least one, and no form twice
 	 * @param rowPerPatient whether to give a row per patient for one form rather than a row per save

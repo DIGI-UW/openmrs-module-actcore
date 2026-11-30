@@ -95,7 +95,7 @@ public class ScreeningCountServiceImpl extends BaseOpenmrsService implements Scr
 		for (ScreeningCount current : dao.getCurrentCounts(clinicId, day)) {
 			new BaseVoidHandler().handle(current, user, now, ActCoreConstants.SCREENING_COUNT_REPLACED_REASON);
 		}
-		dao.saveScreeningCount(new ScreeningCount(clinicId, day, values, StringUtils.trimToNull(notes)));
+		dao.saveScreeningCount(new ScreeningCount(clinic, day, values, StringUtils.trimToNull(notes)));
 	}
 	
 	/**

@@ -12,7 +12,6 @@ package org.openmrs.module.actcore.api.impl;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,19 +53,18 @@ public class DownloadLogServiceImpl extends BaseOpenmrsService implements Downlo
 	}
 	
 	/**
-	 * @see org.openmrs.module.actcore.api.DownloadLogService#recordDownload(Integer, String)
+	 * @see org.openmrs.module.actcore.api.DownloadLogService#recordDownload(Form, String)
 	 */
 	@Override
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
-	public void recordDownload(Integer formId, String detail) {
+	public void recordDownload(Form form, String detail) {
 		if (detail != null && detail.getBytes(StandardCharsets.UTF_8).length > ActCoreConstants.MAX_DOWNLOAD_DETAIL_BYTES) {
 			throw Refusals.refusal("download", "Too many or too long columns and filters to record");
 		}
 		if (detail != null && DownloadDetails.read(detail) == null) {
 			throw Refusals.refusal("download", "A download's detail must be a JSON object of the shape a download records");
 		}
-		int userId = Context.getAuthenticatedUser().getUserId();
-		dao.saveDownloadRecord(new DownloadRecord(userId, formId, detail, new Date()));
+		dao.saveDownloadRecord(new DownloadRecord(form, detail));
 	}
 	
 	/**

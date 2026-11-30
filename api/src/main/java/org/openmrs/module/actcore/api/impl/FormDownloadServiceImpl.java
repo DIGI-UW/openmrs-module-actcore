@@ -106,8 +106,7 @@ public class FormDownloadServiceImpl extends BaseOpenmrsService implements FormD
 			throw new APIException("The record of the download cannot be written as JSON", e);
 		}
 		// Recorded before the rows are returned, so no download goes unrecorded.
-		Context.getService(DownloadLogService.class).recordDownload(choices.size() == 1 ? only.getForm().getFormId() : null,
-		    json);
+		Context.getService(DownloadLogService.class).recordDownload(choices.size() == 1 ? only.getForm() : null, json);
 		return new FormDownloadTable(table.headers, table.rows, table.identifiers, researchOnly, withheld);
 	}
 }

@@ -14,6 +14,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -434,6 +435,10 @@ public class RaisedFlagsContextTest extends BaseModuleContextSensitiveTest {
 		authenticate();
 		assertEquals(user.getUserId().intValue(),
 		    ((Number) single("select dismissed_by from " + ActCoreConstants.RAISED_FLAG_TABLE)).intValue());
+		assertEquals(Arrays.asList(PATIENT, flag.getFlagId(), user.getUserId()),
+		    Arrays.asList(((Number) single("select patient_id from " + ActCoreConstants.FLAG_DISMISSAL_TABLE)).intValue(),
+		        ((Number) single("select flag_id from " + ActCoreConstants.FLAG_DISMISSAL_TABLE)).intValue(),
+		        ((Number) single("select dismissed_by from " + ActCoreConstants.FLAG_DISMISSAL_TABLE)).intValue()));
 	}
 	
 	@Test
