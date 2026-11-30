@@ -371,6 +371,7 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 			assertEquals("points=day is for a range of up to " + ActCoreConstants.RUN_CHART_MOST_DAILY_DAYS
 			        + " days; ask for weeks or months",
 			    e.getMessage());
+			assertEquals("actcore.runChart", e.getErrors().getGlobalError().getCode());
 		}
 	}
 	
@@ -412,7 +413,8 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
-	public void runCharts_shouldBeReachedOnlyThroughItsService() {
+	public void runChartsAndNames_shouldNotBePublic() {
 		assertFalse(Modifier.isPublic(RunCharts.class.getModifiers()));
+		assertFalse(Modifier.isPublic(Names.class.getModifiers()));
 	}
 }
