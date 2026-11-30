@@ -211,6 +211,25 @@ public class PatientFlagRefreshTest {
 		}
 	}
 	
+	@Test(timeout = 10000)
+	public void refreshPatient_shouldLetGoOfTheRowsWhenTheThreadHasNoUserContext() throws InterruptedException {
+		Throwable[] thrown = new Throwable[1];
+		Thread noUserContext = new Thread(() -> {
+			try {
+				PatientFlagRefresh.refreshPatient(7, Runnable::run);
+			}
+			catch (Throwable e) {
+				thrown[0] = e;
+			}
+		});
+		noUserContext.start();
+		noUserContext.join();
+		
+		assertTrue(String.valueOf(thrown[0]), thrown[0] instanceof APIException);
+		assertTrue("The patient's refresh kept the rows", PatientFlagRefresh.ROWS.writeLock().tryLock());
+		PatientFlagRefresh.ROWS.writeLock().unlock();
+	}
+	
 	@Test
 	public void rowsWaitMillis_shouldBeAMinute() {
 		assertEquals(60000, new PatientFlagRefresh().rowsWaitMillis());

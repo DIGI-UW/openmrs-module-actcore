@@ -154,7 +154,8 @@ public class ScreeningCountsContextTest extends BaseModuleContextSensitiveTest {
 		refused(unknown, "school_total");
 		
 		try {
-			screeningCounts.saveMonth(location(CLINIC_A), YearMonth.now().plusMonths(1), september(138), null);
+			screeningCounts.saveMonth(location(CLINIC_A),
+			    YearMonth.now(ScreeningCountServiceImpl.FIRST_TO_START).plusMonths(1), september(138), null);
 			fail("expected a month to come to be refused");
 		}
 		catch (ValidationException e) {

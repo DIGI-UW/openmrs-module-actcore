@@ -42,6 +42,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ScreeningCountServiceImpl extends BaseOpenmrsService implements ScreeningCountService {
 	
+	/**
+	 * The zone where a month starts first, so a browser ahead of the server can save the month it is
+	 * in.
+	 */
+	static final ZoneId FIRST_TO_START = ZoneId.of("Etc/GMT-14");
+	
 	private ScreeningCountDAO dao;
 	
 	public void setDao(ScreeningCountDAO dao) {
@@ -141,8 +147,7 @@ public class ScreeningCountServiceImpl extends BaseOpenmrsService implements Scr
 	}
 	
 	private static Map<String, Integer> validated(YearMonth month, Map<String, Integer> counts, String notes) {
-		// The zone where a month starts first, so a browser ahead of the server can save the month it is in.
-		if (month.isAfter(YearMonth.now(ZoneId.of("Etc/GMT-14")))) {
+		if (month.isAfter(YearMonth.now(FIRST_TO_START))) {
 			throw refusal(month + " has not started, so it has no screening counts yet");
 		}
 		for (String column : counts.keySet()) {

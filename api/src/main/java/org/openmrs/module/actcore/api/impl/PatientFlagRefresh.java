@@ -183,16 +183,20 @@ class PatientFlagRefresh {
 				return;
 			}
 		}
-		for (String privilege : PATIENT_PRIVILEGES) {
-			Context.addProxyPrivilege(privilege);
-		}
 		try {
-			AdherenceRefresh.unlessRefreshingAll(patientId, () -> refreshEachFlag(patientId, unit));
+			for (String privilege : PATIENT_PRIVILEGES) {
+				Context.addProxyPrivilege(privilege);
+			}
+			try {
+				AdherenceRefresh.unlessRefreshingAll(patientId, () -> refreshEachFlag(patientId, unit));
+			}
+			finally {
+				for (String privilege : PATIENT_PRIVILEGES) {
+					Context.removeProxyPrivilege(privilege);
+				}
+			}
 		}
 		finally {
-			for (String privilege : PATIENT_PRIVILEGES) {
-				Context.removeProxyPrivilege(privilege);
-			}
 			ROWS.readLock().unlock();
 		}
 	}

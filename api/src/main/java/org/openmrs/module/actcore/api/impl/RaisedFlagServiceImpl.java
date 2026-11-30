@@ -180,19 +180,24 @@ public class RaisedFlagServiceImpl extends BaseOpenmrsService implements RaisedF
 		if (!PatientFlagRefresh.ROWS.readLock().tryLock()) {
 			return DismissalOutcome.REFRESH_RUNNING;
 		}
-		for (String privilege : DISMISS_PRIVILEGES) {
-			Context.addProxyPrivilege(privilege);
-		}
 		try {
-			DismissalOutcome[] outcome = { DismissalOutcome.REFRESH_RUNNING };
-			// Not waited on either: the adherence rewrite holds the patient's row until it commits.
-			AdherenceRefresh.unlessRefreshingAll(patient.getPatientId(), () -> outcome[0] = dismissIfRaised(patient, flag));
-			return outcome[0];
+			for (String privilege : DISMISS_PRIVILEGES) {
+				Context.addProxyPrivilege(privilege);
+			}
+			try {
+				DismissalOutcome[] outcome = { DismissalOutcome.REFRESH_RUNNING };
+				// Not waited on either: the adherence rewrite holds the patient's row until it commits.
+				AdherenceRefresh.unlessRefreshingAll(patient.getPatientId(),
+				    () -> outcome[0] = dismissIfRaised(patient, flag));
+				return outcome[0];
+			}
+			finally {
+				for (String privilege : DISMISS_PRIVILEGES) {
+					Context.removeProxyPrivilege(privilege);
+				}
+			}
 		}
 		finally {
-			for (String privilege : DISMISS_PRIVILEGES) {
-				Context.removeProxyPrivilege(privilege);
-			}
 			PatientFlagRefresh.ROWS.readLock().unlock();
 		}
 	}

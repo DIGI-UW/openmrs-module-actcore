@@ -346,6 +346,27 @@ public class RaisedFlagsContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(0, rows());
 	}
 	
+	@Test(timeout = 10000)
+	public void letsGoOfTheRowsWhenADismissalRunsOnAThreadWithNoUserContext() throws InterruptedException {
+		Patient patient = patient();
+		Flag tagged = flagService.getFlag(flag.getFlagId());
+		Throwable[] thrown = new Throwable[1];
+		Thread noUserContext = new Thread(() -> {
+			try {
+				new RaisedFlagServiceImpl().dismiss(patient, tagged);
+			}
+			catch (Throwable e) {
+				thrown[0] = e;
+			}
+		});
+		noUserContext.start();
+		noUserContext.join();
+		
+		assertTrue(String.valueOf(thrown[0]), thrown[0] instanceof APIException);
+		assertTrue("The dismissal kept the rows", PatientFlagRefresh.ROWS.writeLock().tryLock());
+		PatientFlagRefresh.ROWS.writeLock().unlock();
+	}
+	
 	@Test
 	public void refusesAFlagWithoutTheDismissTag() {
 		matching(true);
