@@ -233,9 +233,8 @@ public final class ActCoreConstants {
 	}
 	
 	/**
-	 * The run chart metric that the run charts report does not give, which is counted from the report's
-	 * list of the patients on BPG by replaying their adherence: the patients on BPG whose adherence on
-	 * the day was at least 80% and who were covered that day.
+	 * The run chart metric that the run charts report does not give, so ACT Core counts it: the
+	 * patients on BPG whose adherence on the day was at least 80% and who were covered that day.
 	 */
 	public static final String RUN_CHART_ADHERENT = "active_registrants_adherent";
 	

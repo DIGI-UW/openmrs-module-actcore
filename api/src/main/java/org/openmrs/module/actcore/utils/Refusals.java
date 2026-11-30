@@ -14,8 +14,7 @@ import org.springframework.validation.BindException;
 import org.springframework.validation.Errors;
 
 /**
- * The factory of the validation errors that ACT Core's services and calculations refuse a request
- * with.
+ * Creates the validation error a service or calculation throws to refuse a request.
  */
 public final class Refusals {
 	

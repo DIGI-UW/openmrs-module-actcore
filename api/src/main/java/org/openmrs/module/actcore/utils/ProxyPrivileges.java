@@ -14,8 +14,8 @@ import java.util.function.Supplier;
 import org.openmrs.api.context.Context;
 
 /**
- * Runs a lookup with a privilege the user may not hold, for reads of configuration such as a clinic
- * or a form that any user may make.
+ * Runs a lookup while holding a proxy privilege the user may not have, for reads of metadata such
+ * as a clinic, a form or a concept.
  */
 public final class ProxyPrivileges {
 	
