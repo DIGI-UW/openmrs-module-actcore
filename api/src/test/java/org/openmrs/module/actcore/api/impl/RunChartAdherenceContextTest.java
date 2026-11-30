@@ -125,6 +125,25 @@ public class RunChartAdherenceContextTest extends AdherenceContextTest {
 	}
 	
 	@Test
+	public void calculate_shouldCountAPatientCoveredOnTheDayTheirNextInjectionIsDue() {
+		// Q28 on time from 196 days ago until 28 days ago, so the next injection is due today.
+		prescribe(encounter(7, 196), q28, 196, null);
+		for (int daysAgo = 196; daysAgo >= 28; daysAgo -= 28) {
+			given(encounter(7, daysAgo), daysAgo);
+		}
+		AdherenceDay replayed = refresh
+		        .getAdherenceOn(Collections.singleton(7), new TreeSet<LocalDate>(Collections.singleton(TODAY))).get(7)
+		        .get(TODAY);
+		assertEquals(TODAY, replayed.getNextDue());
+		assertTrue(replayed.isCoveredOn(TODAY));
+		
+		RunChartPoint today = new RunCharts().calculate(null, TODAY, TODAY, RunChartPeriod.DAY)
+		        .get("active_registrants_adherent").get(0);
+		
+		assertEquals(Long.valueOf(1), today.getCount());
+	}
+	
+	@Test
 	public void calculate_shouldCountAnAdherenceOfExactlyEightyPercentAsAdherent() {
 		prescribe(encounter(7, 60), oralPenicillin, 60, null);
 		estimate(encounter(7, 15), 80.0);
