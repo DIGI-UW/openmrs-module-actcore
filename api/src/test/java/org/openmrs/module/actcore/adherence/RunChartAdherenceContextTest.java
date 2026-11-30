@@ -25,6 +25,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.openmrs.Encounter;
 import org.openmrs.GlobalProperty;
+import org.openmrs.Obs;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.actcore.runchart.RunCharts;
 import org.openmrs.module.reporting.dataset.definition.SqlDataSetDefinition;
@@ -149,5 +150,24 @@ public class RunChartAdherenceContextTest extends AdherenceContextTest {
 		
 		assertEquals(Long.valueOf(1), today.count);
 		assertEquals(Double.valueOf(100), today.value);
+	}
+	
+	@Test
+	public void calculate_shouldNotCountAnAdherentPatientWithNoNextDueDate() {
+		// Oral penicillin 60 days ago, an estimate of 90 saved 15 days ago with no Prescription duration.
+		prescribe(encounter(7, 60), oralPenicillin, 60, null);
+		Obs value = obs(encounter(7, 15), estimate);
+		value.setValueNumeric(90.0);
+		Context.getObsService().saveObs(value, null);
+		AdherenceSeries.Day replayed = AdherenceSeries
+		        .adherenceOn(Collections.singleton(7), new TreeSet<LocalDate>(Collections.singleton(TODAY))).get(7)
+		        .get(TODAY);
+		assertTrue(replayed.adherence >= 0.8);
+		assertNull(replayed.nextDue);
+		
+		RunCharts.Point today = new RunCharts().calculate(null, TODAY, TODAY, RunCharts.Period.DAY)
+		        .get("active_registrants_adherent").get(0);
+		
+		assertEquals(Long.valueOf(0), today.count);
 	}
 }
