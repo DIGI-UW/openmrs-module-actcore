@@ -28,8 +28,8 @@ import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.ValidationException;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.ContextAuthenticationException;
-import org.openmrs.module.actcore.api.impl.Names;
 import org.openmrs.module.actcore.model.LogUser;
+import org.openmrs.module.actcore.utils.ProxyPrivileges;
 import org.openmrs.module.webservices.rest.SimpleObject;
 import org.openmrs.module.webservices.rest.web.response.ConversionException;
 import org.openmrs.module.webservices.rest.web.response.IllegalRequestException;
@@ -390,7 +390,7 @@ public abstract class ActCoreRestController extends BaseRestController {
 	 */
 	static Location location(String uuid) {
 		return StringUtils.isBlank(uuid) ? null
-		        : Names.proxied(PrivilegeConstants.GET_LOCATIONS,
+		        : ProxyPrivileges.proxied(PrivilegeConstants.GET_LOCATIONS,
 		            () -> Context.getLocationService().getLocationByUuid(uuid.trim()));
 	}
 	

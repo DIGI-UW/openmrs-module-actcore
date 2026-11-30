@@ -34,6 +34,8 @@ import org.openmrs.module.actcore.api.db.ScreeningCountDAO;
 import org.openmrs.module.actcore.model.ScreeningCount;
 import org.openmrs.module.actcore.model.ScreeningCountMonth;
 import org.openmrs.module.actcore.model.ScreeningCountSummary;
+import org.openmrs.module.actcore.utils.ProxyPrivileges;
+import org.openmrs.module.actcore.utils.Refusals;
 import org.openmrs.module.actcore.utils.UserClinics;
 import org.openmrs.util.PrivilegeConstants;
 import org.springframework.transaction.annotation.Transactional;
@@ -132,7 +134,7 @@ public class ScreeningCountServiceImpl extends BaseOpenmrsService implements Scr
 		}
 		Set<Integer> own = new LinkedHashSet<Integer>();
 		for (String uuid : UserClinics.of(user)) {
-			Location location = Names.proxied(PrivilegeConstants.GET_LOCATIONS,
+			Location location = ProxyPrivileges.proxied(PrivilegeConstants.GET_LOCATIONS,
 			    () -> Context.getLocationService().getLocationByUuid(uuid));
 			if (location != null) {
 				own.add(location.getLocationId());
@@ -187,6 +189,6 @@ public class ScreeningCountServiceImpl extends BaseOpenmrsService implements Scr
 	}
 	
 	private static ValidationException refusal(String message) {
-		return Rows.refusal("screeningCount", message);
+		return Refusals.refusal("screeningCount", message);
 	}
 }

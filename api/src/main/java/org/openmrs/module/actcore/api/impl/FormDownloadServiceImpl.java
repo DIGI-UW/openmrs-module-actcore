@@ -28,6 +28,7 @@ import org.openmrs.module.actcore.api.FormDownloadService;
 import org.openmrs.module.actcore.model.FormDownloadChoice;
 import org.openmrs.module.actcore.model.FormDownloadFilters;
 import org.openmrs.module.actcore.model.FormDownloadTable;
+import org.openmrs.module.actcore.utils.Refusals;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,12 +45,12 @@ public class FormDownloadServiceImpl extends BaseOpenmrsService implements FormD
 	public FormDownloadTable download(List<FormDownloadChoice> choices, boolean rowPerPatient, FormDownloadFilters filters,
 	        LocalDate from, LocalDate to, List<String> patientFields) {
 		if (choices == null || choices.isEmpty()) {
-			throw Rows.refusal("download", "The form is required");
+			throw Refusals.refusal("download", "The form is required");
 		}
 		Set<Form> chosen = new HashSet<Form>();
 		for (FormDownloadChoice choice : choices) {
 			if (!chosen.add(choice.getForm())) {
-				throw Rows.refusal("download", "A form is asked for twice: " + choice.getForm().getUuid());
+				throw Refusals.refusal("download", "A form is asked for twice: " + choice.getForm().getUuid());
 			}
 		}
 		boolean all = Context.hasPrivilege(ActCorePrivileges.DOWNLOAD_DATA);
