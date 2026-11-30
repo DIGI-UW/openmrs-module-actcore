@@ -9,6 +9,7 @@
  */
 package org.openmrs.module.actcore.api;
 
+import org.openmrs.Form;
 import org.openmrs.annotation.Authorized;
 import org.openmrs.api.OpenmrsService;
 import org.openmrs.module.actcore.ActCoreConstants;
@@ -30,8 +31,8 @@ public interface DownloadLogService extends OpenmrsService {
 	 * its own, and the caller records before it hands the data over, so that a download that cannot be
 	 * recorded fails rather than going unrecorded.
 	 *
-	 * @param formId the id of the form downloaded when the download held exactly one form, or null
-	 *            otherwise, as for a download of several forms or a list the app made itself
+	 * @param form the form downloaded when the download held exactly one form, or null otherwise, as
+	 *            for a download of several forms or a list the app made itself
 	 * @param detail what the download held, such as its forms, columns and filters, as a JSON object of
 	 *            the shape every download records, or null when nothing is recorded of it. That object
 	 *            has {@code fields} and {@code withheld}, each a list of labels; {@code startDate} and
@@ -50,7 +51,7 @@ public interface DownloadLogService extends OpenmrsService {
 	 *             or is longer than {@link ActCoreConstants#MAX_DOWNLOAD_DETAIL_BYTES} bytes of UTF-8
 	 */
 	@Authorized({ ActCorePrivileges.DOWNLOAD_DATA, ActCorePrivileges.DOWNLOAD_RESEARCH_DATA })
-	void recordDownload(Integer formId, String detail);
+	void recordDownload(Form form, String detail);
 	
 	/**
 	 * Gets a page of the downloads that match the filter, newest first, each with its user named and

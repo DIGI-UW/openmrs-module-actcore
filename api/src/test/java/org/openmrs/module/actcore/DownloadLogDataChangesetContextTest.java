@@ -48,7 +48,6 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 	public void carriesTheUsersOverOnARerunAfterTheColumnsWereAddedAndTheRunStopped() throws Exception {
 		TransactionsInTest.inNewTransaction(() -> {
 			createTableBeforeTheChangesets();
-			sql("alter table actcore_download_log alter column user_id set null");
 			sql("alter table actcore_download_log add column creator int");
 			sql("alter table actcore_download_log add column changed_by int");
 			sql("alter table actcore_download_log add column date_changed datetime");

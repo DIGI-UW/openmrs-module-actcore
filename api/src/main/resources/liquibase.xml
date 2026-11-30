@@ -500,8 +500,6 @@
       <not><columnExists tableName="actcore_download_log" columnName="creator"/></not>
     </preConditions>
     <comment>A download is OpenMRS data, with the columns that say who created, changed and voided it</comment>
-    <!-- Nullable first, so inserts that leave user_id empty work whatever the next changeset has done. -->
-    <dropNotNullConstraint tableName="actcore_download_log" columnName="user_id" columnDataType="int"/>
     <addColumn tableName="actcore_download_log">
       <column name="creator" type="int"/>
       <column name="changed_by" type="int"/>
@@ -519,7 +517,7 @@
       <columnExists tableName="actcore_download_log" columnName="user_id"/>
     </preConditions>
     <comment>The user who downloaded becomes the download's creator, and its date_created stays when it was recorded</comment>
-    <sql>UPDATE actcore_download_log SET creator = user_id WHERE creator IS NULL</sql>
+    <sql>UPDATE actcore_download_log SET creator = user_id</sql>
     <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
     <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="creator"
         constraintName="actcore_download_log_creator" referencedTableName="users" referencedColumnNames="user_id"/>

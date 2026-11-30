@@ -20,7 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * The shape of a download's detail, which the download log holds a detail to both when it records
  * one and when it lists one.
  *
- * @see org.openmrs.module.actcore.api.DownloadLogService#recordDownload(Integer, String)
+ * @see org.openmrs.module.actcore.api.DownloadLogService#recordDownload(org.openmrs.Form, String)
  */
 final class DownloadDetails {
 	

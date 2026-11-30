@@ -12,7 +12,6 @@ package org.openmrs.module.actcore.api.db;
 import java.util.Date;
 import java.util.List;
 
-import org.openmrs.Form;
 import org.openmrs.module.actcore.model.DownloadLogEntry;
 import org.openmrs.module.actcore.model.DownloadRecord;
 
@@ -28,15 +27,6 @@ public interface DownloadLogDAO {
 	 * @param record the download record to save
 	 */
 	void saveDownloadRecord(DownloadRecord record);
-	
-	/**
-	 * Gets a reference to the form with this id for a download record to name, without reading the form
-	 * or checking that it exists.
-	 *
-	 * @param formId the form's id, or null
-	 * @return the reference; null when the id is null
-	 */
-	Form getFormReference(Integer formId);
 	
 	/**
 	 * Gets the downloads that match the filters, newest first, each with its record's uuid, its user's

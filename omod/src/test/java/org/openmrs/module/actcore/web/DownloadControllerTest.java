@@ -749,13 +749,13 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 		authenticateWith(with(ActCorePrivileges.DOWNLOAD_DATA, ActCorePrivileges.DOWNLOAD_IDENTIFIERS));
 		DownloadLogService service = Context.getService(DownloadLogService.class);
 		// As downloads were recorded before AR-76, and then a list the app made itself.
-		service.recordDownload(form.getFormId(),
+		service.recordDownload(form,
 		    "{\"fields\":[\"Mitral regurgitation\"],\"withheld\":[\"Given name\"],\"startDate\":\"2026-01-01\","
 		            + "\"endDate\":null,\"rows\":2,\"identifiers\":false,\"researchOnly\":true}");
 		service.recordDownload(null,
 		    "{\"list\":\"registry\",\"fields\":[\"ACT ID\"],\"withheld\":[],\"startDate\":null,\"endDate\":null,"
 		            + "\"rows\":0,\"identifiers\":true,\"researchOnly\":false,\"filters\":{}}");
-		service.recordDownload(form.getFormId(),
+		service.recordDownload(form,
 		    "{\"fields\":[\"ACT ID\"],\"withheld\":[],\"startDate\":null,\"endDate\":null,\"rows\":1,"
 		            + "\"identifiers\":true,\"researchOnly\":false,\"forms\":[{\"uuid\":\"" + form.getUuid()
 		            + "\",\"name\":\"RHD Echocardiogram\",\"fields\":[\"ACT ID\"]}],\"rowPerPatient\":false,"

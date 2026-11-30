@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.hibernate.Query;
-import org.openmrs.Form;
 import org.openmrs.api.db.hibernate.DbSessionFactory;
 import org.openmrs.module.actcore.api.db.DownloadLogDAO;
 import org.openmrs.module.actcore.model.DownloadLogEntry;
@@ -37,14 +36,6 @@ public class HibernateDownloadLogDAO implements DownloadLogDAO {
 	@Override
 	public void saveDownloadRecord(DownloadRecord record) {
 		sessionFactory.getCurrentSession().save(record);
-	}
-	
-	/**
-	 * @see org.openmrs.module.actcore.api.db.DownloadLogDAO#getFormReference(Integer)
-	 */
-	@Override
-	public Form getFormReference(Integer formId) {
-		return formId == null ? null : (Form) sessionFactory.getCurrentSession().load(Form.class, formId);
 	}
 	
 	/**

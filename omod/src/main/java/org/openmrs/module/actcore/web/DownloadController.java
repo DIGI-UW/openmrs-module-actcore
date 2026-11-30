@@ -328,10 +328,10 @@ public class DownloadController extends ActCoreRestController {
 		return clinic;
 	}
 	
-	private void log(Integer formId, Map<String, Object> detail) throws JsonProcessingException {
+	private void log(Form form, Map<String, Object> detail) throws JsonProcessingException {
 		String json = new ObjectMapper().writeValueAsString(detail);
 		try {
-			Context.getService(DownloadLogService.class).recordDownload(formId, json);
+			Context.getService(DownloadLogService.class).recordDownload(form, json);
 		}
 		catch (ValidationException e) {
 			throw new IllegalRequestException(e.getMessage());
