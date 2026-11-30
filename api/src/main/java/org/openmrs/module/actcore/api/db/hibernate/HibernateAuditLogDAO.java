@@ -312,11 +312,11 @@ public class HibernateAuditLogDAO implements AuditLogDAO {
 	 */
 	@Override
 	public List<Map<String, Object>> getFlagDismissals(Integer userId, LocalDate from, LocalDate to, Integer patientId) {
-		StringBuilder hql = new StringBuilder("select new map(f.patient.id as patient_id, u.userId as dismissed_by,"
-		        + " f.dateDismissed as date_dismissed, g.name as name) from FlagDismissal f left join f.dismissedBy u"
-		        + " left join f.flag g where 1 = 1");
+		StringBuilder hql = new StringBuilder(
+		        "select new map(f.patient.id as patient_id, f.dismissedBy.userId as dismissed_by,"
+		                + " f.dateDismissed as date_dismissed, g.name as name) from FlagDismissal f left join f.flag g where 1 = 1");
 		if (userId != null) {
-			hql.append(" and u.userId = :user");
+			hql.append(" and f.dismissedBy.userId = :user");
 		}
 		if (from != null) {
 			hql.append(" and f.dateDismissed >= :from");

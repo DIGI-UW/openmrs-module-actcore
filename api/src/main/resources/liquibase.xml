@@ -495,13 +495,21 @@
       <where>schedulable_class in ('org.openmrs.module.actcore.adherence.AdherenceRefreshTask', 'org.openmrs.module.rhdflags.adherence.AdherenceRefreshTask')</where>
     </update>
   </changeSet>
+  <changeSet id="actcore-2026-11-30-download-log-creator" author="mherman22">
+    <preConditions onFail="MARK_RAN">
+      <columnExists tableName="actcore_download_log" columnName="user_id"/>
+    </preConditions>
+    <comment>The user who downloaded becomes the download's creator, keeping its foreign key to users</comment>
+    <renameColumn tableName="actcore_download_log" oldColumnName="user_id" newColumnName="creator" columnDataType="int"/>
+    <!-- MySQL and MariaDB rename by redefining the column, which leaves it nullable. -->
+    <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
+  </changeSet>
   <changeSet id="actcore-2026-11-30-download-log-data" author="mherman22">
     <preConditions onFail="MARK_RAN">
-      <not><columnExists tableName="actcore_download_log" columnName="creator"/></not>
+      <not><columnExists tableName="actcore_download_log" columnName="voided"/></not>
     </preConditions>
-    <comment>A download is OpenMRS data, with the columns that say who created, changed and voided it</comment>
+    <comment>A download is OpenMRS data, with the columns that say who changed and voided it</comment>
     <addColumn tableName="actcore_download_log">
-      <column name="creator" type="int"/>
       <column name="changed_by" type="int"/>
       <column name="date_changed" type="datetime"/>
       <column name="voided" type="boolean" defaultValueBoolean="false">
@@ -511,21 +519,9 @@
       <column name="date_voided" type="datetime"/>
       <column name="void_reason" type="varchar(255)"/>
     </addColumn>
-  </changeSet>
-  <changeSet id="actcore-2026-11-30-download-log-creator" author="mherman22">
-    <preConditions onFail="MARK_RAN">
-      <columnExists tableName="actcore_download_log" columnName="user_id"/>
-    </preConditions>
-    <comment>The user who downloaded becomes the download's creator, and its date_created stays when it was recorded</comment>
-    <sql>UPDATE actcore_download_log SET creator = user_id</sql>
-    <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
-    <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="creator"
-        constraintName="actcore_download_log_creator" referencedTableName="users" referencedColumnNames="user_id"/>
     <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="changed_by"
         constraintName="actcore_download_log_changed_by" referencedTableName="users" referencedColumnNames="user_id"/>
     <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="voided_by"
         constraintName="actcore_download_log_voided_by" referencedTableName="users" referencedColumnNames="user_id"/>
-    <dropForeignKeyConstraint baseTableName="actcore_download_log" constraintName="actcore_download_log_user"/>
-    <dropColumn tableName="actcore_download_log" columnName="user_id"/>
   </changeSet>
 </databaseChangeLog>

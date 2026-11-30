@@ -11,6 +11,7 @@ package org.openmrs.module.actcore;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.List;
 
@@ -33,7 +34,7 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 	}
 	
 	@Test
-	public void carriesEachDownloadsUserAndTimeOverToItsCreatorAndDateCreated() throws Exception {
+	public void makesEachDownloadsUserItsCreatorAndKeepsItsDateCreated() throws Exception {
 		TransactionsInTest.inNewTransaction(() -> {
 			createTableBeforeTheChangesets();
 			sql("delete from liquibasechangelog where id in (" + CHANGESETS + ")");
@@ -45,16 +46,10 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 	}
 	
 	@Test
-	public void carriesTheUsersOverOnARerunAfterTheColumnsWereAddedAndTheRunStopped() throws Exception {
+	public void addsTheDataColumnsOnARerunAfterTheUserBecameTheCreatorAndTheRunStopped() throws Exception {
 		TransactionsInTest.inNewTransaction(() -> {
 			createTableBeforeTheChangesets();
-			sql("alter table actcore_download_log add column creator int");
-			sql("alter table actcore_download_log add column changed_by int");
-			sql("alter table actcore_download_log add column date_changed datetime");
-			sql("alter table actcore_download_log add column voided boolean default false not null");
-			sql("alter table actcore_download_log add column voided_by int");
-			sql("alter table actcore_download_log add column date_voided datetime");
-			sql("alter table actcore_download_log add column void_reason varchar(255)");
+			sql("alter table actcore_download_log alter column user_id rename to creator");
 			sql("delete from liquibasechangelog where id in (" + CHANGESETS + ")");
 		});
 		
@@ -91,6 +86,15 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 		                + " 'actcore_download_log' and lower(column_name) = 'user_id'",
 		            true)
 		        .isEmpty());
+		try {
+			TransactionsInTest.inNewTransaction(() -> sql(
+			    "insert into actcore_download_log (date_created, uuid) values ('2026-10-04 10:00:00', 'download-3')"));
+			fail("A download with no creator was saved");
+		}
+		catch (RuntimeException expected) {
+			assertEquals(2,
+			    Context.getAdministrationService().executeSQL("select uuid from actcore_download_log", true).size());
+		}
 	}
 	
 	private static void assertRow(List<Object> row, String uuid, int creator, Integer formId, String detail,

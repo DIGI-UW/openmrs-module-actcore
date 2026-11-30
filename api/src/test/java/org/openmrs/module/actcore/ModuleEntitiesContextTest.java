@@ -126,7 +126,7 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
-	public void readsADismissalOfAPurgedFlagWithNoFlag() throws Exception {
+	public void readsADismissalOfAPurgedFlagByNobodyWithNoFlagOrDismisser() throws Exception {
 		sql("insert into " + ActCoreConstants.FLAG_DISMISSAL_TABLE
 		        + " (uuid, patient_id, flag_id, dismissed_by, date_dismissed) values ('dismissal-1', " + PATIENT
 		        + ", 99999, null, '2026-10-02 09:00:00')");
