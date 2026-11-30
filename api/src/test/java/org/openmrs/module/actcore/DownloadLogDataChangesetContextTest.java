@@ -58,10 +58,6 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 		assertCarriedOver();
 	}
 	
-	/**
-	 * Makes the table as the changesets before these leave it, holding a download for each of two
-	 * users.
-	 */
 	private static void createTableBeforeTheChangesets() {
 		sql("drop table " + ActCoreConstants.DOWNLOAD_LOG_TABLE);
 		sql("create table actcore_download_log (download_id int auto_increment primary key,"
