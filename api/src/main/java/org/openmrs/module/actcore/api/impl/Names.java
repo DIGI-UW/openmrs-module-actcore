@@ -36,7 +36,7 @@ import org.openmrs.util.PrivilegeConstants;
  * through the services whose reads the audit log module records, so that listing a log does not
  * itself fill the read audit.
  */
-public class Names {
+class Names {
 	
 	private final Map<String, Object> cache = new HashMap<String, Object>();
 	

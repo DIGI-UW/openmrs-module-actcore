@@ -24,23 +24,42 @@ import java.util.stream.Stream;
 
 import org.junit.Test;
 
+/**
+ * Keeps the omod off api.impl. The source scan catches an import or a qualified name; the class
+ * scan also catches an api.impl type the omod reaches without naming it, such as an API method's
+ * return type.
+ */
 public class WebLayerTest {
 	
 	@Test
 	public void namesNothingInApiImpl() throws IOException {
 		List<String> read = new ArrayList<String>();
+		List<String> reaching = reaching("src/main/java", ".java", "org.openmrs.module.actcore.api.impl", read);
+		
+		assertTrue(read.contains("RunChartController.java"));
+		assertEquals(new ArrayList<String>(), reaching);
+	}
+	
+	@Test
+	public void compilesAgainstNothingInApiImpl() throws IOException {
+		List<String> read = new ArrayList<String>();
+		List<String> reaching = reaching("target/classes", ".class", "org/openmrs/module/actcore/api/impl/", read);
+		
+		assertTrue(read.contains("RunChartController.class"));
+		assertEquals(new ArrayList<String>(), reaching);
+	}
+	
+	private static List<String> reaching(String root, String suffix, String forbidden, List<String> read)
+	        throws IOException {
 		List<String> reaching = new ArrayList<String>();
-		try (Stream<Path> files = Files.walk(new File("src/main/java").toPath())) {
-			for (Path file : files.filter(f -> f.toString().endsWith(".java")).collect(Collectors.toList())) {
+		try (Stream<Path> files = Files.walk(new File(root).toPath())) {
+			for (Path file : files.filter(f -> f.toString().endsWith(suffix)).collect(Collectors.toList())) {
 				read.add(file.getFileName().toString());
-				if (new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
-				        .contains("org.openmrs.module.actcore.api.impl")) {
+				if (new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1).contains(forbidden)) {
 					reaching.add(file.getFileName().toString());
 				}
 			}
 		}
-		
-		assertTrue(read.contains("RunChartController.java"));
-		assertEquals(new ArrayList<String>(), reaching);
+		return reaching;
 	}
 }
