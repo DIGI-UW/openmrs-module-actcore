@@ -499,8 +499,8 @@
     <preConditions onFail="MARK_RAN">
       <not><columnExists tableName="actcore_download_log" columnName="creator"/></not>
     </preConditions>
-    <comment>A download is OpenMRS data: the user who downloaded becomes its creator, and its date_created stays when it was recorded</comment>
-    <!-- Nullable before the steps that can fail, as a rerun marks this changeset ran and inserts leave user_id empty. -->
+    <comment>A download is OpenMRS data, with the columns that say who created, changed and voided it</comment>
+    <!-- Nullable first, so inserts that leave user_id empty work whatever the next changeset has done. -->
     <dropNotNullConstraint tableName="actcore_download_log" columnName="user_id" columnDataType="int"/>
     <addColumn tableName="actcore_download_log">
       <column name="creator" type="int"/>
@@ -513,7 +513,13 @@
       <column name="date_voided" type="datetime"/>
       <column name="void_reason" type="varchar(255)"/>
     </addColumn>
-    <sql>UPDATE actcore_download_log SET creator = user_id</sql>
+  </changeSet>
+  <changeSet id="actcore-2026-11-30-download-log-creator" author="mherman22">
+    <preConditions onFail="MARK_RAN">
+      <columnExists tableName="actcore_download_log" columnName="user_id"/>
+    </preConditions>
+    <comment>The user who downloaded becomes the download's creator, and its date_created stays when it was recorded</comment>
+    <sql>UPDATE actcore_download_log SET creator = user_id WHERE creator IS NULL</sql>
     <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
     <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="creator"
         constraintName="actcore_download_log_creator" referencedTableName="users" referencedColumnNames="user_id"/>

@@ -24,7 +24,8 @@ import org.openmrs.util.DatabaseUpdater;
 
 public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensitiveTest {
 	
-	private static final String CHANGESET = "actcore-2026-11-30-download-log-data";
+	private static final String CHANGESETS = "'actcore-2026-11-30-download-log-data',"
+	        + " 'actcore-2026-11-30-download-log-creator'";
 	
 	@Before
 	public void createModuleTables() {
@@ -34,21 +35,52 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 	@Test
 	public void carriesEachDownloadsUserAndTimeOverToItsCreatorAndDateCreated() throws Exception {
 		TransactionsInTest.inNewTransaction(() -> {
-			sql("drop table " + ActCoreConstants.DOWNLOAD_LOG_TABLE);
-			// The table as the changesets before this one leave it.
-			sql("create table actcore_download_log (download_id int auto_increment primary key,"
-			        + " user_id int not null, form_id int, detail text, date_created datetime not null,"
-			        + " uuid char(38) not null, constraint actcore_download_log_user foreign key (user_id)"
-			        + " references users (user_id), constraint actcore_download_log_uuid unique (uuid))");
-			sql("create index actcore_download_log_date on actcore_download_log (date_created)");
-			sql("insert into actcore_download_log (user_id, form_id, detail, date_created, uuid) values"
-			        + " (501, 1, 'first', '2026-10-02 08:30:00', 'download-1'),"
-			        + " (502, null, null, '2026-10-03 09:45:00', 'download-2')");
-			sql("delete from liquibasechangelog where id = '" + CHANGESET + "'");
+			createTableBeforeTheChangesets();
+			sql("delete from liquibasechangelog where id in (" + CHANGESETS + ")");
 		});
 		
 		DatabaseUpdater.executeChangelog("liquibase.xml", new Contexts(), null, getClass().getClassLoader());
 		
+		assertCarriedOver();
+	}
+	
+	@Test
+	public void carriesTheUsersOverOnARerunAfterTheColumnsWereAddedAndTheRunStopped() throws Exception {
+		TransactionsInTest.inNewTransaction(() -> {
+			createTableBeforeTheChangesets();
+			sql("alter table actcore_download_log alter column user_id set null");
+			sql("alter table actcore_download_log add column creator int");
+			sql("alter table actcore_download_log add column changed_by int");
+			sql("alter table actcore_download_log add column date_changed datetime");
+			sql("alter table actcore_download_log add column voided boolean default false not null");
+			sql("alter table actcore_download_log add column voided_by int");
+			sql("alter table actcore_download_log add column date_voided datetime");
+			sql("alter table actcore_download_log add column void_reason varchar(255)");
+			sql("delete from liquibasechangelog where id in (" + CHANGESETS + ")");
+		});
+		
+		DatabaseUpdater.executeChangelog("liquibase.xml", new Contexts(), null, getClass().getClassLoader());
+		
+		assertCarriedOver();
+	}
+	
+	/**
+	 * Makes the table as the changesets before these leave it, holding a download for each of two
+	 * users.
+	 */
+	private static void createTableBeforeTheChangesets() {
+		sql("drop table " + ActCoreConstants.DOWNLOAD_LOG_TABLE);
+		sql("create table actcore_download_log (download_id int auto_increment primary key,"
+		        + " user_id int not null, form_id int, detail text, date_created datetime not null,"
+		        + " uuid char(38) not null, constraint actcore_download_log_user foreign key (user_id)"
+		        + " references users (user_id), constraint actcore_download_log_uuid unique (uuid))");
+		sql("create index actcore_download_log_date on actcore_download_log (date_created)");
+		sql("insert into actcore_download_log (user_id, form_id, detail, date_created, uuid) values"
+		        + " (501, 1, 'first', '2026-10-02 08:30:00', 'download-1'),"
+		        + " (502, null, null, '2026-10-03 09:45:00', 'download-2')");
+	}
+	
+	private static void assertCarriedOver() {
 		List<List<Object>> rows = Context.getAdministrationService().executeSQL(
 		    "select uuid, creator, form_id, cast(detail as varchar(255)), date_created, voided from actcore_download_log order by uuid",
 		    true);

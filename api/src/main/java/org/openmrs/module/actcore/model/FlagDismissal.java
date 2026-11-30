@@ -49,7 +49,7 @@ public class FlagDismissal extends BaseOpenmrsObject {
 	private Patient patient;
 	
 	// The column has no foreign key, so a purged flag leaves a dismissal whose flag reads as null.
-	@ManyToOne(fetch = FetchType.LAZY)
+	@ManyToOne
 	@JoinColumn(name = "flag_id", nullable = false)
 	@NotFound(action = NotFoundAction.IGNORE)
 	private Flag flag;
