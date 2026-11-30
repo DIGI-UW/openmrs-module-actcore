@@ -39,9 +39,11 @@ public interface RunChartService extends OpenmrsService {
 	 * @param start the range's first day
 	 * @param end the range's last day
 	 * @param period the period each point closes
-	 * @return each metric's points, earliest first, by metric in the order the metrics are charted
+	 * @return each of {@link ActCoreConstants#RUN_CHART_METRICS}' points, earliest first, by metric in
+	 *         that order
 	 * @throws org.openmrs.api.ValidationException when the points are daily over a range longer than
-	 *             daily points may cover, or the range has more points than one request may calculate
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_DAILY_DAYS} days, or the range has more than
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_POINTS} points
 	 * @throws org.openmrs.api.APIException when the module has not started, or the calculation fails,
 	 *             as when {@value ActCoreConstants#GP_RUN_CHARTS_REPORT} names no report, or the report
 	 *             cannot be evaluated or gives rows ACT Core cannot read; the cause says which

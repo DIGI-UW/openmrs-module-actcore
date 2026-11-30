@@ -29,6 +29,7 @@ import org.openmrs.api.impl.BaseOpenmrsService;
 import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.api.StudyService;
 import org.openmrs.module.actcore.api.db.StudyDAO;
+import org.openmrs.module.actcore.utils.Refusals;
 import org.openmrs.util.LocaleUtility;
 import org.openmrs.util.PrivilegeConstants;
 import org.springframework.transaction.annotation.Transactional;
@@ -252,7 +253,7 @@ public class StudyServiceImpl extends BaseOpenmrsService implements StudyService
 	}
 	
 	private static ValidationException refusal(String message) {
-		return Rows.refusal("study", message);
+		return Refusals.refusal("study", message);
 	}
 	
 	private static <T> T withPrivileges(Supplier<T> work) {

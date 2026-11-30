@@ -37,6 +37,7 @@ import org.openmrs.module.actcore.api.AdherenceService;
 import org.openmrs.module.actcore.model.AdherenceDay;
 import org.openmrs.module.actcore.model.RunChartPeriod;
 import org.openmrs.module.actcore.model.RunChartPoint;
+import org.openmrs.module.actcore.utils.Refusals;
 import org.openmrs.module.reporting.dataset.DataSet;
 import org.openmrs.module.reporting.dataset.DataSetRow;
 import org.openmrs.module.reporting.evaluation.EvaluationContext;
@@ -50,7 +51,7 @@ import org.openmrs.module.reporting.report.definition.service.ReportDefinitionSe
  * evaluates the report that actcore.runCharts.report names once, and replays the histories of the
  * patients on BPG to each point's day to count those who were adherent.
  */
-public class RunCharts {
+class RunCharts {
 	
 	/** The report's column naming the clinic a row is of; it is empty in the row of every clinic. */
 	static final String CLINIC_COLUMN = "clinic_uuid";
@@ -70,12 +71,6 @@ public class RunCharts {
 	 * read.
 	 */
 	static final String BPG_COUNT_COLUMN = "active_registrants_on_bpg";
-	
-	/**
-	 * The metric that the report does not give, which is counted here from the BPG list and the replay:
-	 * the patients on BPG whose adherence on the day was at least 80% and who were covered that day.
-	 */
-	static final String ADHERENT = "active_registrants_adherent";
 	
 	/**
 	 * The columns of ACT 2.0's runchart_record that the report gives as numbers, and
@@ -109,47 +104,10 @@ public class RunCharts {
 		Map<String, String> percentOf = new HashMap<String, String>();
 		percentOf.put("active_registrants_seen_last_7_months", "active_registrants");
 		percentOf.put("active_registrants_prescribed_prophylaxis", "active_registrants_rhd");
-		percentOf.put(ADHERENT, "active_registrants_rhd");
+		percentOf.put(ActCoreConstants.RUN_CHART_ADHERENT, "active_registrants_rhd");
 		percentOf.put("consultation_visits_with_echocardiogram_resulted", "consultation_visit_total");
 		percentOf.put("consultation_visits_with_intervention", "consultation_visit_total");
 		PERCENT_OF = Collections.unmodifiableMap(percentOf);
-	}
-	
-	/**
-	 * ACT 2.0's eight run chart metrics, in the order they are charted. consultation_visit_total and
-	 * active_registrants_rhd are not among them, as they serve only as denominators.
-	 */
-	public static final List<String> METRICS = Collections.unmodifiableList(
-	    Arrays.asList("total_registrants", "active_registrants", "active_registrants_seen_last_7_months",
-	        "active_registrants_prescribed_prophylaxis", ADHERENT, "consultation_visits_with_echocardiogram_resulted",
-	        "consultation_visits_with_intervention", "interventions_completed"));
-	
-	/**
-	 * The most points one request may calculate, since MariaDB stops a recursive query at 1000
-	 * iterations.
-	 */
-	public static final int MOST_POINTS = 1000;
-	
-	/** The longest range, in days, that may be charted in daily points. */
-	public static final int MOST_DAILY_DAYS = 92;
-	
-	/**
-	 * Gets the period a request names, which is a week when it names none.
-	 *
-	 * @param name day, week or month, ignoring case, or blank
-	 * @return the period; WEEK for a blank name
-	 * @throws ValidationException when the name is none of them
-	 */
-	public static RunChartPeriod period(String name) {
-		if (StringUtils.isBlank(name)) {
-			return RunChartPeriod.WEEK;
-		}
-		for (RunChartPeriod period : RunChartPeriod.values()) {
-			if (period.name().equalsIgnoreCase(name.trim())) {
-				return period;
-			}
-		}
-		throw refusal("points must be day, week or month");
 	}
 	
 	/**
@@ -177,18 +135,21 @@ public class RunCharts {
 	 * @param period the period each point closes
 	 * @return the points' days; empty when the end is before the start
 	 * @throws ValidationException when the points are daily over a range longer than
-	 *             {@link #MOST_DAILY_DAYS} days, or the range has more than {@link #MOST_POINTS} points
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_DAILY_DAYS} days, or the range has more than
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_POINTS} points
 	 */
 	public static List<LocalDate> pointDates(LocalDate start, LocalDate end, RunChartPeriod period) {
-		if (period == RunChartPeriod.DAY && ChronoUnit.DAYS.between(start, end) > MOST_DAILY_DAYS) {
-			throw refusal("points=day is for a range of up to " + MOST_DAILY_DAYS + " days; ask for weeks or months");
+		if (period == RunChartPeriod.DAY
+		        && ChronoUnit.DAYS.between(start, end) > ActCoreConstants.RUN_CHART_MOST_DAILY_DAYS) {
+			throw refusal("points=day is for a range of up to " + ActCoreConstants.RUN_CHART_MOST_DAILY_DAYS
+			        + " days; ask for weeks or months");
 		}
 		LinkedList<LocalDate> dates = new LinkedList<LocalDate>();
 		for (LocalDate day = end; !day.isBefore(start); day = previous(period, day)) {
 			dates.addFirst(day);
 		}
-		if (dates.size() > MOST_POINTS) {
-			throw refusal("The range has " + dates.size() + " points; at most " + MOST_POINTS
+		if (dates.size() > ActCoreConstants.RUN_CHART_MOST_POINTS) {
+			throw refusal("The range has " + dates.size() + " points; at most " + ActCoreConstants.RUN_CHART_MOST_POINTS
 			        + " can be charted, so shorten it or ask for longer periods");
 		}
 		return dates;
@@ -203,9 +164,11 @@ public class RunCharts {
 	 * @param start the range's first day
 	 * @param end the range's last day
 	 * @param period the period each point closes
-	 * @return each of {@link #METRICS}' points, earliest first, by metric in that order
+	 * @return each of {@link ActCoreConstants#RUN_CHART_METRICS}' points, earliest first, by metric in
+	 *         that order
 	 * @throws ValidationException when the points are daily over a range longer than
-	 *             {@link #MOST_DAILY_DAYS} days, or the range has more than {@link #MOST_POINTS} points
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_DAILY_DAYS} days, or the range has more than
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_POINTS} points
 	 * @throws APIException when {@value ActCoreConstants#GP_RUN_CHARTS_REPORT} names no report, or the
 	 *             report cannot be evaluated or gives rows ACT Core cannot read
 	 */
@@ -215,12 +178,13 @@ public class RunCharts {
 		Map<LocalDate, DataSetRow> rows = rowsOf(clinic, start, end, period, new HashSet<LocalDate>(days));
 		Map<LocalDate, Long> adherent = adherentOf(rows, days);
 		Map<String, List<RunChartPoint>> series = new LinkedHashMap<String, List<RunChartPoint>>();
-		for (String metric : METRICS) {
+		for (String metric : ActCoreConstants.RUN_CHART_METRICS) {
 			String denominator = PERCENT_OF.get(metric);
 			List<RunChartPoint> points = new ArrayList<RunChartPoint>();
 			for (LocalDate day : days) {
 				DataSetRow row = rows.get(day);
-				long numerator = ADHERENT.equals(metric) ? adherent.get(day) : number(row, metric);
+				long numerator = ActCoreConstants.RUN_CHART_ADHERENT.equals(metric) ? adherent.get(day)
+				        : number(row, metric);
 				if (denominator == null) {
 					points.add(new RunChartPoint(day, Double.valueOf(numerator), Long.valueOf(numerator), null));
 				} else {
@@ -358,30 +322,8 @@ public class RunCharts {
 		}
 	}
 	
-	/**
-	 * Gets the median of the points' values: the middle value, or the mean of the middle two when there
-	 * is an even number of them. Points without a value are ignored.
-	 *
-	 * @param points the points
-	 * @return the median, or null when no point has a value
-	 */
-	public static Double median(List<RunChartPoint> points) {
-		List<Double> values = new ArrayList<Double>();
-		for (RunChartPoint point : points) {
-			if (point.getValue() != null) {
-				values.add(point.getValue());
-			}
-		}
-		if (values.isEmpty()) {
-			return null;
-		}
-		Collections.sort(values);
-		int middle = values.size() / 2;
-		return values.size() % 2 == 1 ? values.get(middle) : (values.get(middle - 1) + values.get(middle)) / 2;
-	}
-	
 	private static ValidationException refusal(String message) {
-		return Rows.refusal("runChart", message);
+		return Refusals.refusal("runChart", message);
 	}
 	
 	private static LocalDate toLocalDate(Object value) {

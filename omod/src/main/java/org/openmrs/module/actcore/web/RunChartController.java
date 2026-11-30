@@ -20,11 +20,12 @@ import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.APIException;
 import org.openmrs.api.ValidationException;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.ActCorePrivileges;
 import org.openmrs.module.actcore.api.RunChartService;
-import org.openmrs.module.actcore.api.impl.RunCharts;
 import org.openmrs.module.actcore.model.RunChartPeriod;
 import org.openmrs.module.actcore.model.RunChartPoint;
+import org.openmrs.module.actcore.utils.RunChartRequests;
 import org.openmrs.module.webservices.rest.SimpleObject;
 import org.openmrs.module.webservices.rest.web.RestConstants;
 import org.openmrs.module.webservices.rest.web.response.IllegalRequestException;
@@ -48,7 +49,8 @@ public class RunChartController extends ActCoreRestController {
 	 * under {@code metrics}, and the metric the request names, if any, is also given at the top level
 	 * as {@code points} and {@code median}.
 	 *
-	 * @param metric one of {@link RunCharts#METRICS} to give at the top level, or blank for none
+	 * @param metric one of {@link ActCoreConstants#RUN_CHART_METRICS} to give at the top level, or
+	 *            blank for none
 	 * @param clinic the clinic's location uuid, or blank for every clinic
 	 * @param startDate the range's first day as YYYY-MM-DD; blank for a year before the end
 	 * @param endDate the range's last day as YYYY-MM-DD; blank for today
@@ -59,8 +61,8 @@ public class RunChartController extends ActCoreRestController {
 	 * @throws IllegalRequestException when the metric, a date or the clinic is not recognised, or the
 	 *             start is after the end
 	 * @throws ValidationException when the points are not recognised, a daily range is longer than
-	 *             {@link RunCharts#MOST_DAILY_DAYS} days, or the range has more than
-	 *             {@link RunCharts#MOST_POINTS} points
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_DAILY_DAYS} days, or the range has more than
+	 *             {@link ActCoreConstants#RUN_CHART_MOST_POINTS} points
 	 * @throws APIException when the module has not started or the report cannot be calculated
 	 */
 	@RequestMapping(value = "/runchart", method = RequestMethod.GET)
@@ -70,15 +72,15 @@ public class RunChartController extends ActCoreRestController {
 	        @RequestParam(value = "startDate", required = false) String startDate,
 	        @RequestParam(value = "endDate", required = false) String endDate,
 	        @RequestParam(value = "points", required = false) String points) {
-		if (StringUtils.isNotBlank(metric) && !RunCharts.METRICS.contains(metric)) {
-			throw new IllegalRequestException("metric must be one of " + RunCharts.METRICS);
+		if (StringUtils.isNotBlank(metric) && !ActCoreConstants.RUN_CHART_METRICS.contains(metric)) {
+			throw new IllegalRequestException("metric must be one of " + ActCoreConstants.RUN_CHART_METRICS);
 		}
 		LocalDate end = date("endDate", endDate, LocalDate.now());
 		LocalDate start = date("startDate", startDate, end.minusYears(1));
 		if (start.isAfter(end)) {
 			throw new IllegalRequestException("startDate is after endDate");
 		}
-		RunChartPeriod period = RunCharts.period(points);
+		RunChartPeriod period = RunChartRequests.period(points);
 		Location location = location(clinic);
 		if (StringUtils.isNotBlank(clinic) && location == null) {
 			throw new IllegalRequestException("No location has the uuid " + clinic);
@@ -88,13 +90,13 @@ public class RunChartController extends ActCoreRestController {
 		SimpleObject metrics = new SimpleObject();
 		for (Map.Entry<String, List<RunChartPoint>> entry : series.entrySet()) {
 			metrics.add(entry.getKey(), new SimpleObject().add("points", describe(entry.getValue())).add("median",
-			    RunCharts.median(entry.getValue())));
+			    RunChartRequests.median(entry.getValue())));
 		}
 		SimpleObject response = new SimpleObject().add("startDate", start.toString()).add("endDate", end.toString())
 		        .add("period", period.name().toLowerCase());
 		if (StringUtils.isNotBlank(metric)) {
 			response.add("metric", metric).add("points", describe(series.get(metric))).add("median",
-			    RunCharts.median(series.get(metric)));
+			    RunChartRequests.median(series.get(metric)));
 		}
 		return response.add("metrics", metrics);
 	}

@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openmrs.Concept;
@@ -27,6 +26,8 @@ import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.api.db.AuditLogDAO;
 import org.openmrs.module.actcore.model.LogPatient;
 import org.openmrs.module.actcore.model.LogUser;
+import org.openmrs.module.actcore.utils.MetadataNames;
+import org.openmrs.module.actcore.utils.ProxyPrivileges;
 import org.openmrs.util.PrivilegeConstants;
 
 /**
@@ -35,7 +36,7 @@ import org.openmrs.util.PrivilegeConstants;
  * through the services whose reads the audit log module records, so that listing a log does not
  * itself fill the read audit.
  */
-public class Names {
+class Names {
 	
 	private final Map<String, Object> cache = new HashMap<String, Object>();
 	
@@ -199,7 +200,7 @@ public class Names {
 	 */
 	public String concept(Integer conceptId) {
 		return conceptId == null ? null
-		        : memo("concept:" + conceptId, key -> proxied(PrivilegeConstants.GET_CONCEPTS, () -> {
+		        : memo("concept:" + conceptId, key -> ProxyPrivileges.proxied(PrivilegeConstants.GET_CONCEPTS, () -> {
 			        Concept concept = Context.getConceptService().getConcept(conceptId);
 			        if (concept == null) {
 				        return "Concept " + conceptId;
@@ -217,10 +218,11 @@ public class Names {
 	 */
 	public String conceptName(Integer conceptNameId) {
 		return conceptNameId == null ? null
-		        : memo("conceptName:" + conceptNameId, key -> proxied(PrivilegeConstants.GET_CONCEPTS, () -> {
-			        ConceptName name = Context.getConceptService().getConceptName(conceptNameId);
-			        return name == null ? null : name.getName();
-		        }));
+		        : memo("conceptName:" + conceptNameId,
+		            key -> ProxyPrivileges.proxied(PrivilegeConstants.GET_CONCEPTS, () -> {
+			            ConceptName name = Context.getConceptService().getConceptName(conceptNameId);
+			            return name == null ? null : name.getName();
+		            }));
 	}
 	
 	/**
@@ -256,33 +258,15 @@ public class Names {
 	}
 	
 	/**
-	 * Gets the name users see for a metadata row, as {@link #shown(String, String, String)} gives it
-	 * from the row's uuid and name.
+	 * Gets the name users see for a metadata row, as
+	 * {@link MetadataNames#shown(String, String, String)} gives it from the row's uuid and name.
 	 *
 	 * @param type the metadata's type, such as Form or EncounterType
 	 * @param row the row, with uuid and name columns
 	 * @return the name users see; null when the row has neither a message nor a name
 	 */
 	public static String shown(String type, Map<String, Object> row) {
-		return shown(type, Rows.string(row, "uuid"), Rows.string(row, "name"));
-	}
-	
-	/**
-	 * Gets the name users see for metadata of a type such as Form or EncounterType. That is its ui.i18n
-	 * message, as REST displays it, or its stored name when it has no message.
-	 *
-	 * @param type the metadata's type, such as Form or EncounterType
-	 * @param uuid the metadata's uuid, or null
-	 * @param name its stored name
-	 * @return the message, or the stored name when there is no message or no uuid
-	 */
-	public static String shown(String type, String uuid, String name) {
-		if (uuid == null) {
-			return name;
-		}
-		String code = "ui.i18n." + type + ".name." + uuid;
-		String shown = Context.getMessageSourceService().getMessage(code);
-		return shown == null || shown.equals(code) ? name : shown;
+		return MetadataNames.shown(type, Rows.string(row, "uuid"), Rows.string(row, "name"));
 	}
 	
 	/**
@@ -305,24 +289,6 @@ public class Names {
 	public String visitTypeName(Integer typeId) {
 		Map<String, Object> type = row("visit_type", "visit_type_id", typeId);
 		return type == null ? null : shown("VisitType", type);
-	}
-	
-	/**
-	 * Runs a lookup while holding a proxy privilege, which is removed again once the lookup returns or
-	 * throws.
-	 *
-	 * @param privilege the privilege to hold during the lookup
-	 * @param lookup the lookup
-	 * @return what the lookup returns
-	 */
-	public static <T> T proxied(String privilege, Supplier<T> lookup) {
-		Context.addProxyPrivilege(privilege);
-		try {
-			return lookup.get();
-		}
-		finally {
-			Context.removeProxyPrivilege(privilege);
-		}
 	}
 	
 	/**
