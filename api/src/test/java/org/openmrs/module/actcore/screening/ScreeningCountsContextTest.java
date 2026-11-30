@@ -140,7 +140,8 @@ public class ScreeningCountsContextTest extends BaseModuleContextSensitiveTest {
 		refused(unknown, "school_total");
 		
 		try {
-			screeningCounts.save(location(CLINIC_A), YearMonth.now().plusMonths(1), september(138), null);
+			screeningCounts.save(location(CLINIC_A), YearMonth.now(ScreeningCounts.FIRST_TO_START).plusMonths(1),
+			    september(138), null);
 			fail("expected a month to come to be refused");
 		}
 		catch (IllegalArgumentException e) {

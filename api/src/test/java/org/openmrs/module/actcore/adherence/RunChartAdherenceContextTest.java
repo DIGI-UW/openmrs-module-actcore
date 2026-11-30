@@ -10,10 +10,16 @@
 package org.openmrs.module.actcore.adherence;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -92,6 +98,45 @@ public class RunChartAdherenceContextTest extends AdherenceContextTest {
 		// A day the report lists nobody for counts nobody, whatever the patient's adherence then.
 		assertNull(adherent.get(1).value);
 		assertEquals(0, rows().size());
+	}
+	
+	@Test
+	public void calculate_shouldCountAPatientAdherentOnlyOnADayTheyAreCovered() {
+		// Q28 on time from 200 days ago until 32 days ago, so the next injection was due 4 days ago.
+		onTimeUntil(32);
+		Map<LocalDate, AdherenceSeries.Day> replayed = AdherenceSeries
+		        .adherenceOn(Collections.singleton(7), new TreeSet<LocalDate>(Arrays.asList(EARLIER, TODAY))).get(7);
+		assertTrue(replayed.get(EARLIER).adherence >= 0.8);
+		assertTrue(replayed.get(EARLIER).coveredOn(EARLIER));
+		assertTrue(replayed.get(TODAY).adherence >= 0.8);
+		assertFalse(replayed.get(TODAY).coveredOn(TODAY));
+		
+		List<RunCharts.Point> adherent = new RunCharts().calculate(null, EARLIER, TODAY, RunCharts.Period.DAY)
+		        .get("active_registrants_adherent");
+		
+		assertEquals(EARLIER, adherent.get(0).date);
+		assertEquals(Long.valueOf(1), adherent.get(0).count);
+		assertEquals(TODAY, adherent.get(35).date);
+		assertEquals(Long.valueOf(0), adherent.get(35).count);
+	}
+	
+	@Test
+	public void calculate_shouldCountAPatientCoveredOnTheDayTheirNextInjectionIsDue() {
+		// Q28 on time from 196 days ago until 28 days ago, so the next injection is due today.
+		prescribe(encounter(7, 196), q28, 196, null);
+		for (int daysAgo = 196; daysAgo >= 28; daysAgo -= 28) {
+			given(encounter(7, daysAgo), daysAgo);
+		}
+		AdherenceSeries.Day replayed = AdherenceSeries
+		        .adherenceOn(Collections.singleton(7), new TreeSet<LocalDate>(Collections.singleton(TODAY))).get(7)
+		        .get(TODAY);
+		assertEquals(TODAY, replayed.nextDue);
+		assertTrue(replayed.coveredOn(TODAY));
+		
+		RunCharts.Point today = new RunCharts().calculate(null, TODAY, TODAY, RunCharts.Period.DAY)
+		        .get("active_registrants_adherent").get(0);
+		
+		assertEquals(Long.valueOf(1), today.count);
 	}
 	
 	@Test
