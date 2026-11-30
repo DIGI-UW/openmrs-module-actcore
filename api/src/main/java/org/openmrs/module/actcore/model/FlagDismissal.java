@@ -13,15 +13,23 @@ import java.util.Date;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 
+import org.hibernate.annotations.NotFound;
+import org.hibernate.annotations.NotFoundAction;
 import org.openmrs.BaseOpenmrsObject;
+import org.openmrs.Patient;
+import org.openmrs.User;
 import org.openmrs.module.actcore.ActCoreConstants;
+import org.openmrs.module.patientflags.Flag;
 
 /**
  * One dismissal of a patient's flag: who dismissed which flag for which patient, and when. A
@@ -36,14 +44,19 @@ public class FlagDismissal extends BaseOpenmrsObject {
 	@Column(name = "dismissal_id")
 	private Integer dismissalId;
 	
-	@Column(name = "patient_id", nullable = false)
-	private Integer patientId;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "patient_id", nullable = false)
+	private Patient patient;
 	
-	@Column(name = "flag_id", nullable = false)
-	private Integer flagId;
+	// The column has no foreign key, so a purged flag leaves a dismissal whose flag reads as null.
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "flag_id", nullable = false)
+	@NotFound(action = NotFoundAction.IGNORE)
+	private Flag flag;
 	
-	@Column(name = "dismissed_by")
-	private Integer dismissedBy;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "dismissed_by")
+	private User dismissedBy;
 	
 	@Temporal(TemporalType.TIMESTAMP)
 	@Column(name = "date_dismissed", nullable = false)
@@ -52,9 +65,9 @@ public class FlagDismissal extends BaseOpenmrsObject {
 	protected FlagDismissal() {
 	}
 	
-	public FlagDismissal(Integer patientId, Integer flagId, Integer dismissedBy, Date dateDismissed) {
-		this.patientId = patientId;
-		this.flagId = flagId;
+	public FlagDismissal(Patient patient, Flag flag, User dismissedBy, Date dateDismissed) {
+		this.patient = patient;
+		this.flag = flag;
 		this.dismissedBy = dismissedBy;
 		this.dateDismissed = dateDismissed;
 	}
@@ -71,15 +84,18 @@ public class FlagDismissal extends BaseOpenmrsObject {
 		dismissalId = id;
 	}
 	
-	public Integer getPatientId() {
-		return patientId;
+	public Patient getPatient() {
+		return patient;
 	}
 	
-	public Integer getFlagId() {
-		return flagId;
+	/**
+	 * Gets the flag dismissed, or null once that flag has been purged.
+	 */
+	public Flag getFlag() {
+		return flag;
 	}
 	
-	public Integer getDismissedBy() {
+	public User getDismissedBy() {
 		return dismissedBy;
 	}
 	

@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.openmrs.Patient;
+import org.openmrs.User;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.impl.BaseOpenmrsService;
 import org.openmrs.module.actcore.ActCoreConstants;
@@ -210,12 +211,13 @@ public class RaisedFlagServiceImpl extends BaseOpenmrsService implements RaisedF
 		}
 		Integer flagId = flag.getFlagId();
 		Integer patientId = patient.getPatientId();
-		Integer userId = Context.getAuthenticatedUser().getUserId();
+		User user = Context.getAuthenticatedUser();
+		Integer userId = user.getUserId();
 		inPatientTransaction(patientId, () -> {
 			raise(flagId, patientId);
 			Date now = new Date();
 			if (dao.dismissRaisedFlag(flagId, patientId, userId, now)) {
-				dao.saveFlagDismissal(new FlagDismissal(patientId, flagId, userId, now));
+				dao.saveFlagDismissal(new FlagDismissal(patient, flag, user, now));
 			}
 		});
 		new FlagListSync().syncPatient(flagId, patientId);

@@ -19,14 +19,18 @@ import java.util.Map;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 
 import org.openmrs.BaseOpenmrsData;
+import org.openmrs.Location;
 import org.openmrs.module.actcore.ActCoreConstants;
 
 /**
@@ -73,8 +77,9 @@ public class ScreeningCount extends BaseOpenmrsData {
 	@Column(name = "screening_count_id")
 	private Integer screeningCountId;
 	
-	@Column(name = "location_id", nullable = false)
-	private Integer locationId;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "location_id", nullable = false)
+	private Location location;
 	
 	@Temporal(TemporalType.DATE)
 	@Column(name = "month", nullable = false)
@@ -140,8 +145,8 @@ public class ScreeningCount extends BaseOpenmrsData {
 	protected ScreeningCount() {
 	}
 	
-	public ScreeningCount(Integer locationId, Date month, Map<String, Integer> counts, String notes) {
-		this.locationId = locationId;
+	public ScreeningCount(Location location, Date month, Map<String, Integer> counts, String notes) {
+		this.location = location;
 		this.month = month;
 		setCounts(counts);
 		this.notes = notes;
@@ -206,8 +211,8 @@ public class ScreeningCount extends BaseOpenmrsData {
 		screeningCountId = id;
 	}
 	
-	public Integer getLocationId() {
-		return locationId;
+	public Location getLocation() {
+		return location;
 	}
 	
 	public Date getMonth() {

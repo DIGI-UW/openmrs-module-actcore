@@ -495,4 +495,33 @@
       <where>schedulable_class in ('org.openmrs.module.actcore.adherence.AdherenceRefreshTask', 'org.openmrs.module.rhdflags.adherence.AdherenceRefreshTask')</where>
     </update>
   </changeSet>
+  <changeSet id="actcore-2026-11-30-download-log-data" author="mherman22">
+    <preConditions onFail="MARK_RAN">
+      <not><columnExists tableName="actcore_download_log" columnName="creator"/></not>
+    </preConditions>
+    <comment>A download is OpenMRS data: the user who downloaded becomes its creator, and its date_created stays when it was recorded</comment>
+    <!-- Nullable before the steps that can fail, as a rerun marks this changeset ran and inserts leave user_id empty. -->
+    <dropNotNullConstraint tableName="actcore_download_log" columnName="user_id" columnDataType="int"/>
+    <addColumn tableName="actcore_download_log">
+      <column name="creator" type="int"/>
+      <column name="changed_by" type="int"/>
+      <column name="date_changed" type="datetime"/>
+      <column name="voided" type="boolean" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+      <column name="voided_by" type="int"/>
+      <column name="date_voided" type="datetime"/>
+      <column name="void_reason" type="varchar(255)"/>
+    </addColumn>
+    <sql>UPDATE actcore_download_log SET creator = user_id</sql>
+    <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
+    <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="creator"
+        constraintName="actcore_download_log_creator" referencedTableName="users" referencedColumnNames="user_id"/>
+    <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="changed_by"
+        constraintName="actcore_download_log_changed_by" referencedTableName="users" referencedColumnNames="user_id"/>
+    <addForeignKeyConstraint baseTableName="actcore_download_log" baseColumnNames="voided_by"
+        constraintName="actcore_download_log_voided_by" referencedTableName="users" referencedColumnNames="user_id"/>
+    <dropForeignKeyConstraint baseTableName="actcore_download_log" constraintName="actcore_download_log_user"/>
+    <dropColumn tableName="actcore_download_log" columnName="user_id"/>
+  </changeSet>
 </databaseChangeLog>

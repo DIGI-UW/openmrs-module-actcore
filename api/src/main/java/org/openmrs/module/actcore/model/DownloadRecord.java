@@ -9,56 +9,51 @@
  */
 package org.openmrs.module.actcore.model;
 
-import java.util.Date;
-
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
-import javax.persistence.Temporal;
-import javax.persistence.TemporalType;
 
-import org.openmrs.BaseOpenmrsObject;
+import org.hibernate.annotations.NotFound;
+import org.hibernate.annotations.NotFoundAction;
+import org.openmrs.BaseOpenmrsData;
+import org.openmrs.Form;
 import org.openmrs.module.actcore.ActCoreConstants;
 
 /**
  * One recorded download, as {@link org.openmrs.module.actcore.api.DownloadLogService} saves it: the
- * user who downloaded, the form downloaded when the download held exactly one, what the download
- * held as JSON, and when it was recorded.
+ * form downloaded when the download held exactly one, and what the download held as JSON. Its
+ * creator is the user who downloaded, and its date created is when the download was recorded.
  */
 @Entity
 @Table(name = ActCoreConstants.DOWNLOAD_LOG_TABLE)
-public class DownloadRecord extends BaseOpenmrsObject {
+public class DownloadRecord extends BaseOpenmrsData {
 	
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "download_id")
 	private Integer downloadId;
 	
-	@Column(name = "user_id", nullable = false)
-	private Integer userId;
-	
-	// No foreign key, so a purged form leaves the id of what was downloaded.
-	@Column(name = "form_id")
-	private Integer formId;
+	// The column has no foreign key, so a purged form leaves a download whose form reads as null.
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "form_id")
+	@NotFound(action = NotFoundAction.IGNORE)
+	private Form form;
 	
 	@Column(name = "detail", columnDefinition = "text")
 	private String detail;
 	
-	@Temporal(TemporalType.TIMESTAMP)
-	@Column(name = "date_created", nullable = false)
-	private Date dateCreated;
-	
 	protected DownloadRecord() {
 	}
 	
-	public DownloadRecord(Integer userId, Integer formId, String detail, Date dateCreated) {
-		this.userId = userId;
-		this.formId = formId;
+	public DownloadRecord(Form form, String detail) {
+		this.form = form;
 		this.detail = detail;
-		this.dateCreated = dateCreated;
 	}
 	
 	/** @see org.openmrs.OpenmrsObject#getId() */
@@ -73,19 +68,15 @@ public class DownloadRecord extends BaseOpenmrsObject {
 		downloadId = id;
 	}
 	
-	public Integer getUserId() {
-		return userId;
-	}
-	
-	public Integer getFormId() {
-		return formId;
+	/**
+	 * Gets the form downloaded, or null when the download held more or fewer than one form, or once
+	 * that form has been purged.
+	 */
+	public Form getForm() {
+		return form;
 	}
 	
 	public String getDetail() {
 		return detail;
-	}
-	
-	public Date getDateCreated() {
-		return dateCreated;
 	}
 }

@@ -12,7 +12,6 @@ package org.openmrs.module.actcore.api.impl;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -62,8 +61,7 @@ public class DownloadLogServiceImpl extends BaseOpenmrsService implements Downlo
 		if (detail != null && DownloadDetails.read(detail) == null) {
 			throw Rows.refusal("download", "A download's detail must be a JSON object of the shape a download records");
 		}
-		int userId = Context.getAuthenticatedUser().getUserId();
-		dao.saveDownloadRecord(new DownloadRecord(userId, formId, detail, new Date()));
+		dao.saveDownloadRecord(new DownloadRecord(dao.getFormReference(formId), detail));
 	}
 	
 	/**

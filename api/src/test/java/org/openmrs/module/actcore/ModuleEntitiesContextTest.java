@@ -78,16 +78,28 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void readsADownload() throws Exception {
 		sql("insert into " + ActCoreConstants.DOWNLOAD_LOG_TABLE
-		        + " (uuid, user_id, form_id, detail, date_created) values ('download-1', 1, 99,"
-		        + " 'forms: 1', '2026-10-02 08:30:00')");
+		        + " (uuid, creator, form_id, detail, date_created, voided) values ('download-1', 1, 1,"
+		        + " 'forms: 1', '2026-10-02 08:30:00', false)");
 		
 		DownloadRecord download = (DownloadRecord) single("from DownloadRecord");
 		
 		assertEquals("download-1", download.getUuid());
-		assertEquals(Integer.valueOf(1), download.getUserId());
-		assertEquals(Integer.valueOf(99), download.getFormId());
+		assertEquals(Integer.valueOf(1), download.getCreator().getUserId());
+		assertEquals(Context.getFormService().getForm(1), download.getForm());
 		assertEquals("forms: 1", download.getDetail());
 		assertEquals("2026-10-02 08:30:00", time(download.getDateCreated()));
+		assertFalse(download.getVoided());
+	}
+	
+	@Test
+	public void readsADownloadOfAPurgedFormWithNoForm() throws Exception {
+		sql("insert into " + ActCoreConstants.DOWNLOAD_LOG_TABLE
+		        + " (uuid, creator, form_id, detail, date_created, voided) values ('download-1', 1, 99,"
+		        + " null, '2026-10-02 08:30:00', false)");
+		
+		DownloadRecord download = (DownloadRecord) single("from DownloadRecord");
+		
+		assertNull(download.getForm());
 	}
 	
 	@Test
@@ -107,10 +119,22 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(Integer.valueOf(1), raised.getDismissedBy());
 		assertEquals("2026-10-02 09:00:00", time(raised.getDateDismissed()));
 		assertEquals("dismissal-1", dismissal.getUuid());
-		assertEquals(Integer.valueOf(PATIENT), dismissal.getPatientId());
-		assertEquals(Integer.valueOf(flagId), dismissal.getFlagId());
-		assertEquals(Integer.valueOf(1), dismissal.getDismissedBy());
+		assertEquals(Context.getPatientService().getPatient(PATIENT), dismissal.getPatient());
+		assertEquals(Integer.valueOf(flagId), dismissal.getFlag().getFlagId());
+		assertEquals(Integer.valueOf(1), dismissal.getDismissedBy().getUserId());
 		assertEquals("2026-10-02 09:00:00", time(dismissal.getDateDismissed()));
+	}
+	
+	@Test
+	public void readsADismissalOfAPurgedFlagWithNoFlag() throws Exception {
+		sql("insert into " + ActCoreConstants.FLAG_DISMISSAL_TABLE
+		        + " (uuid, patient_id, flag_id, dismissed_by, date_dismissed) values ('dismissal-1', " + PATIENT
+		        + ", 99999, null, '2026-10-02 09:00:00')");
+		
+		FlagDismissal dismissal = (FlagDismissal) single("from FlagDismissal");
+		
+		assertNull(dismissal.getFlag());
+		assertNull(dismissal.getDismissedBy());
 	}
 	
 	@Test
@@ -131,7 +155,7 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 		ScreeningCount count = (ScreeningCount) single("from ScreeningCount");
 		
 		assertEquals(written, count.getCounts());
-		assertEquals(Integer.valueOf(1), count.getLocationId());
+		assertEquals(Context.getLocationService().getLocation(1), count.getLocation());
 		assertEquals("2026-09-01", day(count.getMonth()));
 		assertEquals("school term", count.getNotes());
 		assertEquals("count-1", count.getUuid());
@@ -146,7 +170,8 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 		for (String column : ScreeningCount.COLUMNS) {
 			written.put(column, written.size() + 1);
 		}
-		session().save(new ScreeningCount(1, java.sql.Date.valueOf("2026-09-01"), written, null));
+		session().save(new ScreeningCount(Context.getLocationService().getLocation(1), java.sql.Date.valueOf("2026-09-01"),
+		        written, null));
 		Context.flushSession();
 		
 		List<List<Object>> rows = Context.getAdministrationService().executeSQL(
@@ -161,11 +186,12 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
-	public void givesEachSavedRecordAUuidAndTheScreeningCountItsCreator() throws Exception {
-		DownloadRecord download = new DownloadRecord(1, null, "forms: 1", new Date());
-		FlagDismissal dismissal = new FlagDismissal(PATIENT, flag(), 1, new Date());
-		ScreeningCount count = new ScreeningCount(1, java.sql.Date.valueOf("2026-09-01"),
-		        new LinkedHashMap<String, Integer>(zeros()), null);
+	public void givesEachSavedRecordAUuidAndTheDownloadAndScreeningCountTheirCreator() throws Exception {
+		DownloadRecord download = new DownloadRecord(Context.getFormService().getForm(1), "forms: 1");
+		FlagDismissal dismissal = new FlagDismissal(Context.getPatientService().getPatient(PATIENT),
+		        Context.getService(FlagService.class).getFlag(flag()), Context.getAuthenticatedUser(), new Date());
+		ScreeningCount count = new ScreeningCount(Context.getLocationService().getLocation(1),
+		        java.sql.Date.valueOf("2026-09-01"), new LinkedHashMap<String, Integer>(zeros()), null);
 		session().save(download);
 		session().save(dismissal);
 		session().save(count);
@@ -174,6 +200,10 @@ public class ModuleEntitiesContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(download.getUuid(), column(ActCoreConstants.DOWNLOAD_LOG_TABLE, "uuid"));
 		assertEquals(dismissal.getUuid(), column(ActCoreConstants.FLAG_DISMISSAL_TABLE, "uuid"));
 		assertEquals(count.getUuid(), column(ActCoreConstants.SCREENING_COUNT_TABLE, "uuid"));
+		assertEquals(Context.getAuthenticatedUser().getUserId(),
+		    Integer.valueOf(((Number) column(ActCoreConstants.DOWNLOAD_LOG_TABLE, "creator")).intValue()));
+		assertEquals(Integer.valueOf(1),
+		    Integer.valueOf(((Number) column(ActCoreConstants.DOWNLOAD_LOG_TABLE, "form_id")).intValue()));
 		assertEquals(Context.getAuthenticatedUser().getUserId(),
 		    Integer.valueOf(((Number) column(ActCoreConstants.SCREENING_COUNT_TABLE, "creator")).intValue()));
 	}
