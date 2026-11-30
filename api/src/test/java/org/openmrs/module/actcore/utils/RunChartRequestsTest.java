@@ -55,6 +55,7 @@ public class RunChartRequestsTest {
 		}
 		catch (ValidationException e) {
 			assertTrue(e.getMessage().contains("day, week or month"));
+			assertEquals("actcore.runChart", e.getErrors().getGlobalError().getCode());
 		}
 	}
 }
