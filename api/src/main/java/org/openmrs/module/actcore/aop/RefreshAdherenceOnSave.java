@@ -108,7 +108,7 @@ public class RefreshAdherenceOnSave implements MethodInterceptor {
 		try {
 			refresher.accept(patientId);
 		}
-		catch (RuntimeException e) {
+		catch (Exception e) {
 			// The save stands; the next full refresh writes the row.
 			log.error("Could not refresh the prophylaxis adherence of patient {}", patientId, e);
 		}
@@ -116,7 +116,7 @@ public class RefreshAdherenceOnSave implements MethodInterceptor {
 		try {
 			flagRefresher.accept(patientId);
 		}
-		catch (RuntimeException e) {
+		catch (Exception e) {
 			log.error("Could not refresh the flags of patient {}", patientId, e);
 		}
 		long took = System.currentTimeMillis() - startedAt;

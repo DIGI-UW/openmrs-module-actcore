@@ -23,6 +23,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.transaction.support.ResourceTransactionManager;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -64,7 +65,7 @@ public final class Transactions {
 		try {
 			unit.run();
 		}
-		catch (RuntimeException e) {
+		catch (Exception e) {
 			if (!isConcurrencyFailure(e)) {
 				throw e;
 			}
@@ -154,21 +155,19 @@ public final class Transactions {
 	 * @throws Throwable what the work throws, checked exceptions included, unwrapped
 	 */
 	public static <T> T inTransaction(final Work<T> work) throws Throwable {
+		PlatformTransactionManager manager = transactionManager();
+		TransactionStatus status = manager.getTransaction(new DefaultTransactionDefinition());
+		boolean ran = false;
 		try {
-			return new TransactionTemplate(transactionManager()).execute(status -> {
-				try {
-					return work.run();
-				}
-				catch (RuntimeException | Error e) {
-					throw e;
-				}
-				catch (Throwable e) {
-					throw new Checked(e);
-				}
-			});
+			T result = work.run();
+			ran = true;
+			manager.commit(status);
+			return result;
 		}
-		catch (Checked e) {
-			throw e.getCause();
+		finally {
+			if (!ran) {
+				manager.rollback(status);
+			}
 		}
 	}
 	
@@ -184,17 +183,6 @@ public final class Transactions {
 	
 	private static PlatformTransactionManager transactionManager() {
 		return Context.getRegisteredComponent("transactionManager", PlatformTransactionManager.class);
-	}
-	
-	/**
-	 * Wraps a checked exception so that it can leave the transaction callback, which cannot declare
-	 * one, and be unwrapped again outside it.
-	 */
-	private static final class Checked extends RuntimeException {
-		
-		private Checked(Throwable cause) {
-			super(cause);
-		}
 	}
 	
 	/**

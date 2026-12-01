@@ -89,7 +89,7 @@ public class RefreshFlagsOnPersonSave implements MethodInterceptor {
 			}
 			flagRefresher.accept(personId);
 		}
-		catch (RuntimeException e) {
+		catch (Exception e) {
 			// The save stands; the next full refresh evaluates the flags.
 			log.error("Could not refresh the flags of patient {} after their person was saved", personId, e);
 		}

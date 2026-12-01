@@ -50,7 +50,7 @@ public final class FullAdherenceRefresh {
 			log.info(String.format(Locale.ROOT, "Prophylaxis adherence refresh finished in %.1fs: %d patients",
 			    (System.currentTimeMillis() - startedAt) / 1000.0, patients));
 		}
-		catch (RuntimeException e) {
+		catch (Exception e) {
 			log.error("Prophylaxis adherence refresh failed", e);
 		}
 		finally {

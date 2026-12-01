@@ -122,12 +122,12 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 			throw new APIException("ACT Core has not started, so it cannot " + task);
 		}
 		List<T> result = new ArrayList<T>(1);
-		RuntimeException[] thrown = new RuntimeException[1];
+		Exception[] thrown = new Exception[1];
 		Daemon.runInDaemonThreadAndWait(() -> {
 			try {
 				result.add(work.get());
 			}
-			catch (RuntimeException e) {
+			catch (Exception e) {
 				thrown[0] = e;
 			}
 		}, token);
@@ -255,7 +255,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 						log.info("Ended {} open enrolments of patients already recorded dead", ended);
 					}
 				}
-				catch (RuntimeException e) {
+				catch (Exception e) {
 					log.error("Could not end the open enrolments of patients already recorded dead", e);
 				}
 			}, daemonToken);

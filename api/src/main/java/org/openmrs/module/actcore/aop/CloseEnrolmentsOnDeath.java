@@ -84,7 +84,7 @@ public class CloseEnrolmentsOnDeath implements MethodInterceptor {
 					ended += close(person);
 				}
 			}
-			catch (RuntimeException e) {
+			catch (Exception e) {
 				log.error("Could not end the open enrolments of dead patient {}", personId, e);
 			}
 		}

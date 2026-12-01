@@ -9,6 +9,7 @@
  */
 package org.openmrs.module.actcore.web;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.YearMonth;
@@ -301,10 +302,7 @@ public abstract class ActCoreRestController extends BaseRestController {
 			new RequestResponseBodyMethodProcessor(Arrays.asList(jsonConverter, xmlConverter)).handleReturnValue(body,
 			    ERROR_BODY, new ModelAndViewContainer(), new ServletWebRequest(request, response));
 		}
-		catch (RuntimeException e) {
-			throw e;
-		}
-		catch (Exception e) {
+		catch (IOException | HttpMediaTypeNotAcceptableException e) {
 			throw new HttpMessageNotWritableException("Could not write the error body", e);
 		}
 	}
