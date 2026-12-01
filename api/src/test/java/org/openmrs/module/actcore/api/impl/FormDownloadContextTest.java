@@ -208,6 +208,10 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		Context.getObsService().saveObs(group, null);
 		
 		assertEquals(severe.getName().getName(), build(false, false, null, null).rows.get(0).get(6));
+		FormDownload.Table perPatient = new FormDownload().buildPerPatient(
+		    Collections.singletonList(choice(form, "Echo", finding, "MR")), null, null, false, false,
+		    filters(null, null, null));
+		assertEquals(severe.getName().getName(), row(perPatient, "6TS-4").get(5));
 	}
 	
 	@Test
