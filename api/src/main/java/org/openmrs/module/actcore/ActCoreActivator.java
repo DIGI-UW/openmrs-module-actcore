@@ -114,7 +114,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 	 * @param work the work
 	 * @return what the work returns
 	 * @throws APIException when the module has not started, so has no daemon token, or the work throws
-	 *             a runtime exception, which becomes its cause
+	 *             an exception, which becomes its cause
 	 */
 	public static <T> T runAsDaemon(String task, String failure, Supplier<T> work) {
 		DaemonToken token = daemonToken;
