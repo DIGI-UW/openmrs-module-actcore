@@ -19,12 +19,10 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openmrs.Concept;
@@ -461,7 +459,11 @@ class FormDownload {
 	private static String joined(List<Obs> answers, Locale locale) {
 		List<String> values = new ArrayList<String>();
 		for (Obs obs : answers) {
-			values.add(value(obs, locale));
+			String value = value(obs, locale);
+			// An obs group sharing its member's concept has no value of its own; joining it leaves a stray "; ".
+			if (!value.isEmpty()) {
+				values.add(value);
+			}
 		}
 		return StringUtils.join(values, "; ");
 	}
@@ -489,9 +491,7 @@ class FormDownload {
 	
 	/**
 	 * Reads the answers to the concepts in the encounters, keyed by encounter id and then by concept
-	 * id, each list in obs id order, which is the order the answers were saved. An obs group is left
-	 * out when one of its members was read too, whatever the group's concept: in the ACT forms a group
-	 * and its member often share a concept, and the group's empty value would otherwise lead the cell.
+	 * id, each list in the order the answers were saved. It reads the observations in batches.
 	 */
 	private static Map<Integer, Map<Integer, List<Obs>>> answers(List<Encounter> encounters, List<Concept> concepts) {
 		Map<Integer, Map<Integer, List<Obs>>> answers = new HashMap<Integer, Map<Integer, List<Obs>>>();
@@ -503,16 +503,7 @@ class FormDownload {
 			    encounters.subList(i, Math.min(encounters.size(), i + OBS_BATCH)), concepts, null, null, null, null, null,
 			    null, null, null, false));
 			batch.sort(Comparator.comparing(Obs::getObsId));
-			Set<Integer> obsGroups = new HashSet<Integer>();
 			for (Obs obs : batch) {
-				if (obs.getObsGroup() != null) {
-					obsGroups.add(obs.getObsGroup().getObsId());
-				}
-			}
-			for (Obs obs : batch) {
-				if (obsGroups.contains(obs.getObsId())) {
-					continue;
-				}
 				answers.computeIfAbsent(obs.getEncounter().getEncounterId(), id -> new LinkedHashMap<>())
 				        .computeIfAbsent(obs.getConcept().getConceptId(), id -> new ArrayList<>()).add(obs);
 			}
