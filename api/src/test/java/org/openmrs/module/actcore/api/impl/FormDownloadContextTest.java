@@ -197,6 +197,20 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
+	public void build_shouldLeaveOutAGroupThatSharesItsConceptWithAnAnswerInIt() {
+		Encounter echo = encounter(7, 0);
+		Obs group = new Obs(echo.getPatient(), finding, echo.getEncounterDatetime(), echo.getLocation());
+		group.setEncounter(echo);
+		Obs member = new Obs(echo.getPatient(), finding, echo.getEncounterDatetime(), echo.getLocation());
+		member.setEncounter(echo);
+		member.setValueCoded(severe);
+		group.addGroupMember(member);
+		Context.getObsService().saveObs(group, null);
+		
+		assertEquals(severe.getName().getName(), build(false, false, null, null).rows.get(0).get(6));
+	}
+	
+	@Test
 	public void build_shouldGiveAResearchDownloadOnlyThePatientsWhoOptedIn() {
 		encounter(7, 0);
 		encounter(2, 0);
