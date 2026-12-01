@@ -489,9 +489,9 @@ class FormDownload {
 	
 	/**
 	 * Reads the answers to the concepts in the encounters, keyed by encounter id and then by concept
-	 * id, each list in the order the answers were saved. It reads the observations in batches. A group
-	 * holding one of the answers read is left out: a group has no value of its own, and in the ACT
-	 * forms a group and its question often share a concept.
+	 * id, each list in the order the answers were saved. It reads the observations in batches. An obs
+	 * group holding one of the answers read is left out: an obs group has no value of its own, and in
+	 * the ACT forms a group and its question often share a concept.
 	 */
 	private static Map<Integer, Map<Integer, List<Obs>>> answers(List<Encounter> encounters, List<Concept> concepts) {
 		Map<Integer, Map<Integer, List<Obs>>> answers = new HashMap<Integer, Map<Integer, List<Obs>>>();
@@ -503,14 +503,14 @@ class FormDownload {
 			    encounters.subList(i, Math.min(encounters.size(), i + OBS_BATCH)), concepts, null, null, null, null, null,
 			    null, null, null, false));
 			batch.sort(Comparator.comparing(Obs::getObsId));
-			Set<Integer> groups = new HashSet<Integer>();
+			Set<Integer> obsGroups = new HashSet<Integer>();
 			for (Obs obs : batch) {
 				if (obs.getObsGroup() != null) {
-					groups.add(obs.getObsGroup().getObsId());
+					obsGroups.add(obs.getObsGroup().getObsId());
 				}
 			}
 			for (Obs obs : batch) {
-				if (groups.contains(obs.getObsId())) {
+				if (obsGroups.contains(obs.getObsId())) {
 					continue;
 				}
 				answers.computeIfAbsent(obs.getEncounter().getEncounterId(), id -> new LinkedHashMap<>())
