@@ -215,6 +215,25 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
+	public void build_shouldKeepAChosenGroupWhoseQuestionsAreNotChosen() {
+		Concept valve = concept("Mitral valve", "N/A");
+		Concept area = concept("Mitral valve area", "Numeric");
+		Encounter echo = encounter(7, 0);
+		Obs group = new Obs(echo.getPatient(), valve, echo.getEncounterDatetime(), echo.getLocation());
+		group.setEncounter(echo);
+		Obs member = new Obs(echo.getPatient(), area, echo.getEncounterDatetime(), echo.getLocation());
+		member.setEncounter(echo);
+		member.setValueNumeric(1.5);
+		group.addGroupMember(member);
+		Context.getObsService().saveObs(group, null);
+		
+		FormDownload.Table table = new FormDownload().build(form, Collections.singletonList(valve),
+		    Collections.singletonList("Valve"), null, null, false, false);
+		
+		assertEquals("1.5", table.rows.get(0).get(5));
+	}
+	
+	@Test
 	public void build_shouldGiveAResearchDownloadOnlyThePatientsWhoOptedIn() {
 		encounter(7, 0);
 		encounter(2, 0);
