@@ -76,7 +76,7 @@ final class AdherenceReplay {
 		
 		final TreeSet<LocalDate> injections = new TreeSet<LocalDate>();
 		
-		final TreeMap<LocalDate, AdherenceCalculation.OralEntry> oral = new TreeMap<LocalDate, AdherenceCalculation.OralEntry>();
+		final TreeMap<LocalDate, AdherenceCalculation.OralEntry> oral = new TreeMap<>();
 		
 		final TreeSet<LocalDate> consultations = new TreeSet<LocalDate>();
 		

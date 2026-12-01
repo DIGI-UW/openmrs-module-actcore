@@ -337,7 +337,8 @@ public class ReadLogContextTest extends BaseModuleContextSensitiveTest {
 	private static void read(int id, String username, User user, String time, String entity, String session, Patient patient,
 	        int targets) {
 		sql("insert into read_audit_log (id, entity_name, read_success, username, user_uuid, event_time, session_id,"
-		        + " ip_address, user_agent, uuid) values (%d, '%s', true, '%s', '%s', '%s', '%s', '172.21.0.1', 'Chrome', '%s')",
+		        + " ip_address, user_agent, uuid) values (%d, '%s', true, "
+		        + "'%s', '%s', '%s', '%s', '172.21.0.1', 'Chrome', '%s')",
 		    id, entity, username, user == null ? "no-such-user" : user.getUuid(), time, session, UUID.randomUUID());
 		for (int i = 0; i < targets; i++) {
 			target(id, patient);
@@ -345,7 +346,8 @@ public class ReadLogContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	private static void target(int readId, Patient patient) {
-		sql("insert into read_audit_entity_metadata (read_audit_id, entity_uuid, patient_uuid, patient_name) values (%d, '%s', '%s', '%s')",
+		sql("insert into read_audit_entity_metadata (read_audit_id, entity_uuid, "
+		        + "patient_uuid, patient_name) values (%d, '%s', '%s', '%s')",
 		    readId, UUID.randomUUID(), patient.getUuid(), patient.getPersonName().getFullName());
 	}
 	

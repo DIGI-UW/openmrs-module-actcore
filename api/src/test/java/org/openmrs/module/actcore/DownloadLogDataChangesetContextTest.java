@@ -72,9 +72,10 @@ public class DownloadLogDataChangesetContextTest extends BaseModuleContextSensit
 	}
 	
 	private static void assertCarriedOver() {
-		List<List<Object>> rows = Context.getAdministrationService().executeSQL(
-		    "select uuid, creator, form_id, cast(detail as varchar(255)), date_created, voided from actcore_download_log order by uuid",
-		    true);
+		List<List<Object>> rows = Context.getAdministrationService()
+		        .executeSQL("select uuid, creator, form_id, cast(detail as varchar(255)), "
+		                + "date_created, voided from actcore_download_log order by uuid",
+		            true);
 		assertEquals(2, rows.size());
 		assertRow(rows.get(0), "download-1", 501, 1, "first", "2026-10-02 08:30:00.0");
 		assertRow(rows.get(1), "download-2", 502, null, null, "2026-10-03 09:45:00.0");

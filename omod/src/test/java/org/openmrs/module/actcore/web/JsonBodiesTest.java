@@ -315,7 +315,8 @@ public class JsonBodiesTest extends BaseModuleWebContextSensitiveTest {
 		assertEquals("{\"startDate\":\"2026-03-01\",\"endDate\":\"2026-03-14\",\"period\":\"week\",\"metric\":"
 		        + "\"total_registrants\",\"points\":[{\"date\":\"2026-03-02\",\"value\":4.0,\"count\":null,\"total\":null},"
 		        + "{\"date\":\"2026-03-09\",\"value\":6.0,\"count\":null,\"total\":null}],\"median\":5.0,\"metrics\":"
-		        + "{\"total_registrants\":{\"points\":[{\"date\":\"2026-03-02\",\"value\":4.0,\"count\":null,\"total\":null},"
+		        + "{\"total_registrants\":{\"points\":[{\"date\":\"2026-03-02\","
+		        + "\"value\":4.0,\"count\":null,\"total\":null},"
 		        + "{\"date\":\"2026-03-09\",\"value\":6.0,\"count\":null,\"total\":null}],\"median\":5.0},"
 		        + "\"prophylaxis_adherence\":{\"points\":[{\"date\":\"2026-03-02\",\"value\":0.5,\"count\":1,\"total\":2},"
 		        + "{\"date\":\"2026-03-09\",\"value\":null,\"count\":0,\"total\":0}],\"median\":0.5}}}",

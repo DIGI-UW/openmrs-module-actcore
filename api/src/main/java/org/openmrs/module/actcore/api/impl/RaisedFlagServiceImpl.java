@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
 import org.openmrs.Patient;
 import org.openmrs.User;
 import org.openmrs.api.context.Context;
@@ -237,7 +238,7 @@ public class RaisedFlagServiceImpl extends BaseOpenmrsService implements RaisedF
 	
 	private static boolean carriesDismissTag(Flag flag) {
 		String tag = Context.getAdministrationService().getGlobalProperty(ActCoreConstants.GP_DISMISS_FLAG_TAG);
-		if (tag == null || tag.trim().isEmpty()) {
+		if (StringUtils.isBlank(tag)) {
 			return true;
 		}
 		if (flag.getTags() != null) {

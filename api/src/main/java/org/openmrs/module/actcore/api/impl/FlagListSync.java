@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.customdatatype.datatype.FreeTextDatatype;
@@ -160,7 +161,7 @@ class FlagListSync {
 	}
 	
 	private boolean carriesTag(Flag flag, String requiredTag) {
-		if (requiredTag == null || requiredTag.trim().isEmpty()) {
+		if (StringUtils.isBlank(requiredTag)) {
 			return true;
 		}
 		if (flag.getTags() == null) {
@@ -345,7 +346,7 @@ class FlagListSync {
 	
 	private CohortType cohortType() {
 		String configured = Context.getAdministrationService().getGlobalProperty(ActCoreConstants.GP_LIST_COHORT_TYPE);
-		String wanted = (configured == null || configured.trim().isEmpty()) ? DEFAULT_COHORT_TYPE : configured.trim();
+		String wanted = StringUtils.isBlank(configured) ? DEFAULT_COHORT_TYPE : configured.trim();
 		CohortTypeService cohortTypeService = Context.getService(CohortTypeService.class);
 		for (CohortType type : cohortTypeService.findAllCohortTypes()) {
 			if (wanted.equalsIgnoreCase(type.getName())) {

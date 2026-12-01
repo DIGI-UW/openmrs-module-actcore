@@ -154,7 +154,8 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 	public void refusesAKindFilterOverTooManyChangesAsABadRequest() {
 		sql("insert into revision_entity (id, timestamp, changedBy, changedOn) select 1000 + x, 0, 1, '"
 		        + Timestamp.valueOf(LocalDate.now().atStartOfDay()) + "' from system_range(1, 10001)");
-		sql("insert into visit_AUD (visit_id, REV, REVTYPE, patient_id) select 1, 1000 + x, 0, 7 from system_range(1, 10001)");
+		sql("insert into visit_AUD (visit_id, REV, REVTYPE, patient_id) "
+		        + "select 1, 1000 + x, 0, 7 from system_range(1, 10001)");
 		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
 		
 		try {
@@ -170,7 +171,8 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 	public void readsAKindFilterWithoutAStartDateOverTheLastThirtyDays() {
 		sql("insert into revision_entity (id, timestamp, changedBy, changedOn) select 1000 + x, 0, 1, '"
 		        + Timestamp.valueOf(LocalDate.now().minusDays(40).atStartOfDay()) + "' from system_range(1, 10001)");
-		sql("insert into visit_AUD (visit_id, REV, REVTYPE, patient_id) select 1, 1000 + x, 0, 7 from system_range(1, 10001)");
+		sql("insert into visit_AUD (visit_id, REV, REVTYPE, patient_id) "
+		        + "select 1, 1000 + x, 0, 7 from system_range(1, 10001)");
 		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
 		
 		SimpleObject page = activity.getActivity(null, null, null, "other", null, null, null, null);

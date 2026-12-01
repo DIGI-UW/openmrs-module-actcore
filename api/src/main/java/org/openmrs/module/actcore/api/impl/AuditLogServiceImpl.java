@@ -25,6 +25,7 @@ import org.openmrs.module.actcore.model.ReadPage;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Default implementation of {@link org.openmrs.module.actcore.api.AuditLogService}. */
+@Transactional
 public class AuditLogServiceImpl extends BaseOpenmrsService implements AuditLogService {
 	
 	private AuditLogDAO dao;

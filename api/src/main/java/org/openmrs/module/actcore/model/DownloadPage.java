@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * One page of the downloads a search matches, with how many it matches in all.
  *
- * @see org.openmrs.module.actcore.api.DownloadLogService#getDownloads(org.openmrs.module.actcore.api.search.DownloadSearchCriteria)
+ * @see org.openmrs.module.actcore.api.DownloadLogService#getDownloads
  */
 public class DownloadPage {
 	

@@ -230,7 +230,8 @@ public class HibernateAuditLogDAO implements AuditLogDAO {
 			first = false;
 			if (patientId != null) {
 				sql.append(table.getKey().equals("patient_state_AUD")
-				        ? " and a.patient_program_id in (select patient_program_id from patient_program where patient_id = ?)"
+				        ? " and a.patient_program_id in (select patient_program_id "
+				                + "from patient_program where patient_id = ?)"
 				        : " and a." + table.getValue() + " = ?");
 				params.add(patientId);
 			}
@@ -298,8 +299,8 @@ public class HibernateAuditLogDAO implements AuditLogDAO {
 	 */
 	@Override
 	public List<Map<String, Object>> getAuditedIdentifiers(Integer patientId, int revisionId) {
-		return select(
-		    "select identifier from patient_identifier_AUD where patient_id = ? and REV <= ? order by preferred desc, REV desc",
+		return select("select identifier from patient_identifier_AUD where "
+		        + "patient_id = ? and REV <= ? order by preferred desc, REV desc",
 		    patientId, revisionId);
 	}
 	
@@ -314,7 +315,8 @@ public class HibernateAuditLogDAO implements AuditLogDAO {
 	public List<Map<String, Object>> getFlagDismissals(Integer userId, LocalDate from, LocalDate to, Integer patientId) {
 		StringBuilder hql = new StringBuilder(
 		        "select new map(f.patient.id as patient_id, f.dismissedBy.userId as dismissed_by,"
-		                + " f.dateDismissed as date_dismissed, g.name as name) from FlagDismissal f left join f.flag g where 1 = 1");
+		                + " f.dateDismissed as date_dismissed, g.name as name) "
+		                + "from FlagDismissal f left join f.flag g where 1 = 1");
 		if (userId != null) {
 			hql.append(" and f.dismissedBy.userId = :user");
 		}

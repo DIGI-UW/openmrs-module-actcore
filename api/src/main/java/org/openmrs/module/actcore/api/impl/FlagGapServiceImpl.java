@@ -33,6 +33,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Default implementation of {@link org.openmrs.module.actcore.api.FlagGapService}. */
+@Transactional
 public class FlagGapServiceImpl extends BaseOpenmrsService implements FlagGapService {
 	
 	private static final Pattern PATIENT_COLUMN = Pattern.compile("(\\w+\\.patient_id)");

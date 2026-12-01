@@ -386,14 +386,15 @@ public class RunChartsContextTest extends BaseModuleContextSensitiveTest {
 		catch (ValidationException e) {
 			assertTrue(e.getMessage(), e.getMessage().contains(String.valueOf(ActCoreConstants.RUN_CHART_MOST_POINTS)));
 		}
-		useReportSelecting("select case when x = 0 then date '2026-10-21'"
-		        + " else cast(dateadd('DAY', -7 * (x - 1), date '2026-10-18') as date) end as point_date, null as clinic_uuid,"
-		        + " 0 as total_registrants, 0 as active_registrants, 0 as active_registrants_rhd,"
-		        + " 0 as active_registrants_seen_last_7_months,"
-		        + " 0 as active_registrants_prescribed_prophylaxis, 0 as consultation_visit_total,"
-		        + " 0 as consultation_visits_with_echocardiogram_resulted, 0 as consultation_visits_with_intervention,"
-		        + " 0 as interventions_completed, 0 as active_registrants_on_bpg, null as bpg_patient_ids"
-		        + " from system_range(0, " + (ActCoreConstants.RUN_CHART_MOST_POINTS - 1) + ")");
+		useReportSelecting(
+		    "select case when x = 0 then date '2026-10-21'" + " else cast(dateadd('DAY', -7 * (x - 1), date '2026-10-18') "
+		            + "as date) end as point_date, null as clinic_uuid,"
+		            + " 0 as total_registrants, 0 as active_registrants, 0 as active_registrants_rhd,"
+		            + " 0 as active_registrants_seen_last_7_months,"
+		            + " 0 as active_registrants_prescribed_prophylaxis, 0 as consultation_visit_total,"
+		            + " 0 as consultation_visits_with_echocardiogram_resulted, 0 as consultation_visits_with_intervention,"
+		            + " 0 as interventions_completed, 0 as active_registrants_on_bpg, null as bpg_patient_ids"
+		            + " from system_range(0, " + (ActCoreConstants.RUN_CHART_MOST_POINTS - 1) + ")");
 		
 		Map<String, List<RunChartPoint>> series = runCharts.calculate(clinic,
 		    lastSunday.minusWeeks(ActCoreConstants.RUN_CHART_MOST_POINTS - 2), END, RunChartPeriod.WEEK);

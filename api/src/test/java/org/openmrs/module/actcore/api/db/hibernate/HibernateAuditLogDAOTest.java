@@ -98,10 +98,12 @@ public class HibernateAuditLogDAOTest extends BaseModuleContextSensitiveTest {
 			        + " values (%d, 10, 0, %d, 5089, %d, false, %d)",
 			    900 + obs, PATIENT, encounterId, 60 + obs);
 		}
-		sql("insert into person_name_AUD (person_name_id, REV, REVTYPE, preferred, given_name, family_name, voided, person_id)"
+		sql("insert into person_name_AUD (person_name_id, REV, REVTYPE, "
+		        + "preferred, given_name, family_name, voided, person_id)"
 		        + " values (7, 10, 0, true, 'Collet', 'Chebaskwony', false, %d)",
 		    PATIENT);
-		sql("insert into patient_identifier_AUD (patient_identifier_id, REV, REVTYPE, identifier, preferred, voided, patient_id)"
+		sql("insert into patient_identifier_AUD (patient_identifier_id, "
+		        + "REV, REVTYPE, identifier, preferred, voided, patient_id)"
 		        + " values (4, 10, 0, '6TS-4', true, false, %d)",
 		    PATIENT);
 		sql("insert into patient_state_AUD (patient_state_id, REV, REVTYPE, voided, patient_program_id, state)"
@@ -261,7 +263,8 @@ public class HibernateAuditLogDAOTest extends BaseModuleContextSensitiveTest {
 		String select = "select r.id, r.changedOn as rev_time, r.changedBy as rev_user from revision_entity r where 1 = 1";
 		String exists = " and (exists (select 1 from encounter_AUD a where a.REV = r.id%s)"
 		        + " or exists (select 1 from obs_AUD a where a.REV = r.id%s)"
-		        + " or exists (select 1 from patient_state_AUD a where a.REV = r.id%s)) order by r.changedOn desc, r.id desc";
+		        + " or exists (select 1 from patient_state_AUD a where "
+		        + "a.REV = r.id%s)) order by r.changedOn desc, r.id desc";
 		
 		sameRows(dao.getRevisions(tables, null, null, null, null, null, null), select + String.format(exists, "", "", ""));
 		sameRows(dao.getRevisions(tables, 1, 501, LocalDate.of(2026, 10, 21), LocalDate.of(2026, 10, 21), null, null),
@@ -316,8 +319,8 @@ public class HibernateAuditLogDAOTest extends BaseModuleContextSensitiveTest {
 	
 	@Test
 	public void getAuditedIdentifiers_shouldGiveTheRowsOfItsSql() {
-		sameRows(dao.getAuditedIdentifiers(PATIENT, 10),
-		    "select identifier from patient_identifier_AUD where patient_id = ? and REV <= ? order by preferred desc, REV desc",
+		sameRows(dao.getAuditedIdentifiers(PATIENT, 10), "select identifier from patient_identifier_AUD where "
+		        + "patient_id = ? and REV <= ? order by preferred desc, REV desc",
 		    PATIENT, 10);
 	}
 	

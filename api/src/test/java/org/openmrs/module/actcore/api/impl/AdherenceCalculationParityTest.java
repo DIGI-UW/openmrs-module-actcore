@@ -66,7 +66,7 @@ public class AdherenceCalculationParityTest {
 			for (JsonNode i : c.get("injections")) {
 				injections.add(LocalDate.parse(i.asText()));
 			}
-			TreeMap<LocalDate, AdherenceCalculation.OralEntry> oral = new TreeMap<LocalDate, AdherenceCalculation.OralEntry>();
+			TreeMap<LocalDate, AdherenceCalculation.OralEntry> oral = new TreeMap<>();
 			for (JsonNode o : c.get("oral")) {
 				Double estimate = o.get(1).isNull() ? null : o.get(1).asDouble();
 				Integer duration = o.get(2).isNull() ? null : DURATION_DAYS.get(o.get(2).asText());

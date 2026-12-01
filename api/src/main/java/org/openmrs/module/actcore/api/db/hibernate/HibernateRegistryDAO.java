@@ -37,7 +37,8 @@ public class HibernateRegistryDAO implements RegistryDAO {
 	@Override
 	public List<Integer> getDeadPatientsWithOpenEnrolments(Collection<Integer> programIds) {
 		String sql = "select distinct pp.patient_id from patient_program pp"
-		        + " join person p on p.person_id = pp.patient_id where p.dead = true and p.voided = false and pp.voided = false"
+		        + " join person p on p.person_id = pp.patient_id where "
+		        + "p.dead = true and p.voided = false and pp.voided = false"
 		        + " and pp.date_completed is null and pp.program_id in ("
 		        + programIds.stream().map(String::valueOf).collect(Collectors.joining(",")) + ")";
 		List<Integer> patientIds = new ArrayList<Integer>();

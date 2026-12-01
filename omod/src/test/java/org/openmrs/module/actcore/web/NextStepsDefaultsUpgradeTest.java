@@ -29,7 +29,8 @@ public class NextStepsDefaultsUpgradeTest {
 	private static final String PATIENT_INFO = "patientInfo:ffdc883f-f99f-496a-83f9-2c3c581e1af0";
 	
 	// The value config.xml shipped before this changeset; never update it to a later default.
-	private static final String EARLIER_DEFAULT = "bpg:04cf03db-3b8e-5020-84b0-50b06338767a,oral:55271793-ef37-58da-9d86-1d9092a5a809,"
+	private static final String EARLIER_DEFAULT = "bpg:04cf03db-3b8e-5020-84b0-50b06338767a,"
+	        + "oral:55271793-ef37-58da-9d86-1d9092a5a809,"
 	        + "consult:c2503561-c00d-5460-8157-43d594472b4a,echo:730f5ec2-7102-55d0-8602-2d792844f245,"
 	        + "procedures:c9b87090-8768-50be-987e-8ca0a8983429,inr:b4bb88a3-9a04-5142-85bd-bb63c270f632";
 	

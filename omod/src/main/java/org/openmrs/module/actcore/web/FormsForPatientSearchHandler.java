@@ -54,7 +54,7 @@ public class FormsForPatientSearchHandler implements SearchHandler {
 	}
 	
 	/**
-	 * @see org.openmrs.module.webservices.rest.web.resource.api.SearchHandler#search(org.openmrs.module.webservices.rest.web.RequestContext)
+	 * @see org.openmrs.module.webservices.rest.web.resource.api.SearchHandler#search
 	 */
 	@Override
 	public PageableResult search(RequestContext context) {

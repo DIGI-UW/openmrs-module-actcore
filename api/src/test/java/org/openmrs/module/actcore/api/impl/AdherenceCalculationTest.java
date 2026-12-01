@@ -26,7 +26,7 @@ public class AdherenceCalculationTest {
 	
 	private final TreeSet<LocalDate> injections = new TreeSet<LocalDate>();
 	
-	private final TreeMap<LocalDate, AdherenceCalculation.OralEntry> oral = new TreeMap<LocalDate, AdherenceCalculation.OralEntry>();
+	private final TreeMap<LocalDate, AdherenceCalculation.OralEntry> oral = new TreeMap<>();
 	
 	private AdherenceCalculation.Result calculate(LocalDate today) {
 		return AdherenceCalculation.calculate(prescriptions, injections, oral, today);

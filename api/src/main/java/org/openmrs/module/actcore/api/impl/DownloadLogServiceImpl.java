@@ -138,7 +138,8 @@ public class DownloadLogServiceImpl extends BaseOpenmrsService implements Downlo
 		}
 		if (download.isUnreadable()) {
 			log.warn(
-			    "Download {} has a recorded detail that cannot be read as a JSON object of the shape a download records, so the detail is left out when the download is listed",
+			    "Download {} has a recorded detail that cannot be read as a JSON object of the "
+			            + "shape a download records, so the detail is left out when the download is listed",
 			    entry.getUuid());
 		}
 		download.setIdentifiers(download.isUnreadable() ? "with" : identifiersOf(download.getDetail()));

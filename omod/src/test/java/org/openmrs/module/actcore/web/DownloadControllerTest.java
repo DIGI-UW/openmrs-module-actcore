@@ -820,8 +820,8 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 	
 	/** The WARN logged for the download with this uuid when its detail cannot be read. */
 	private static String warningFor(String uuid) {
-		return "Download " + uuid
-		        + " has a recorded detail that cannot be read as a JSON object of the shape a download records, so the detail is left out when the download is listed";
+		return "Download " + uuid + " has a recorded detail that cannot be read as a JSON object of the shape "
+		        + "a download records, so the detail is left out when the download is listed";
 	}
 	
 	/** Committed, as the download's record was. It gives the uuid of the record spoilt. */

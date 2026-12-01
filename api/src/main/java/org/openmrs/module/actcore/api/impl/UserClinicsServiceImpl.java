@@ -22,6 +22,7 @@ import org.openmrs.module.actcore.utils.UserClinics;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Default implementation of {@link org.openmrs.module.actcore.api.UserClinicsService}. */
+@Transactional
 public class UserClinicsServiceImpl extends BaseOpenmrsService implements UserClinicsService {
 	
 	private UserClinicsDAO dao;

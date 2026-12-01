@@ -146,7 +146,8 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		obs(901, SAVED, 0, false, given, "value_coded", yes.getConceptId());
 		obs(902, SAVED, 0, false, dose, "value_numeric", 1.2);
 		obs(903, SAVED, 0, false, date, "value_datetime", "'2026-10-21 00:00:00'");
-		sql("insert into obs_AUD (obs_id, REV, REVTYPE, person_id, concept_id, encounter_id, voided) values (904, %d, 0, %d, %d, %d, false)",
+		sql("insert into obs_AUD (obs_id, REV, REVTYPE, person_id, concept_id, "
+		        + "encounter_id, voided) values (904, %d, 0, %d, %d, %d, false)",
 		    SAVED, PATIENT, given.getConceptId(), encounter.getEncounterId());
 		
 		revision(EDITED, "2026-10-21 11:10:00", clinician.getUserId());
@@ -158,7 +159,8 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		
 		revision(VOIDED, "2026-10-21 12:00:00", clinician.getUserId());
 		sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, void_reason, encounter_datetime, form_id,"
-		        + " patient_id) values (%d, %d, 1, '%s', true, 'entered on the wrong patient', '2026-10-21 10:52:00', %d, %d)",
+		        + " patient_id) values (%d, %d, 1, '%s', true, 'entered "
+		        + "on the wrong patient', '2026-10-21 10:52:00', %d, %d)",
 		    encounter.getEncounterId(), VOIDED, encounter.getUuid(), form.getFormId(), PATIENT);
 		obs(901, VOIDED, 1, true, given, "value_coded", yes.getConceptId());
 		obs(905, VOIDED, 1, true, dose, "value_numeric", 0.6);
@@ -417,7 +419,8 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void marksADeathAsAPatientStatus() {
 		revision(DECEASED, "2026-10-21 13:00:00", clinician.getUserId());
-		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, dead, death_date) values (%d, %d, 1, 'F', true, '2026-10-18 00:00:00')",
+		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, dead, "
+		        + "death_date) values (%d, %d, 1, 'F', true, '2026-10-18 00:00:00')",
 		    PATIENT, DECEASED);
 		
 		ActivityEntry entry = entry(log.getActivity(new ActivitySearchCriteria()), DECEASED);
@@ -463,12 +466,14 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		sql("update person_name set voided = true where person_id = %d", PATIENT);
 		sql("update patient_identifier set voided = true where patient_id = %d", PATIENT);
 		revision(60, "2026-10-21 13:00:00", clinician.getUserId());
-		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, voided, void_reason) values (%d, 60, 1, 'F', true, 'entered twice')",
+		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, voided, "
+		        + "void_reason) values (%d, 60, 1, 'F', true, 'entered twice')",
 		    PATIENT);
 		sql("insert into patient_AUD (patient_id, REV, voided, void_reason) values (%d, 60, true, 'entered twice')",
 		    PATIENT);
 		revision(61, "2026-10-21 14:00:00", clinician.getUserId());
-		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, birthdate, voided, void_reason) values (%d, 61, 1, 'F', '1976-08-26 00:00:00', true, 'entered twice')",
+		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, birthdate, voided, "
+		        + "void_reason) values (%d, 61, 1, 'F', '1976-08-26 00:00:00', true, 'entered twice')",
 		    PATIENT);
 		sql("insert into patient_AUD (patient_id, REV, voided, void_reason) values (%d, 61, true, 'entered twice')",
 		    PATIENT);
@@ -488,14 +493,17 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void listsALaterEditOfADeceasedPatientOrAVoidedFormAsAnEdit() {
 		revision(DECEASED, "2026-10-21 13:00:00", clinician.getUserId());
-		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, dead, death_date) values (%d, %d, 1, 'F', true, '2026-10-18 00:00:00')",
+		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, dead, "
+		        + "death_date) values (%d, %d, 1, 'F', true, '2026-10-18 00:00:00')",
 		    PATIENT, DECEASED);
 		revision(18, "2026-10-21 14:00:00", clinician.getUserId());
-		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, birthdate, dead, death_date) values (%d, 18, 1, 'F', '1976-08-26 00:00:00', true, '2026-10-18 00:00:00')",
+		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, birthdate, dead, death_date) "
+		        + "values (%d, 18, 1, 'F', '1976-08-26 00:00:00', true, '2026-10-18 00:00:00')",
 		    PATIENT);
 		revision(19, "2026-10-21 15:00:00", clinician.getUserId());
 		sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, void_reason, encounter_datetime, form_id,"
-		        + " patient_id) values (%d, 19, 1, '%s', true, 'entered on the wrong patient', '2026-10-22 10:52:00', %d, %d)",
+		        + " patient_id) values (%d, 19, 1, '%s', true, 'entered "
+		        + "on the wrong patient', '2026-10-22 10:52:00', %d, %d)",
 		    encounter.getEncounterId(), encounter.getUuid(), form.getFormId(), PATIENT);
 		
 		ActivityPage page = log.getActivity(new ActivitySearchCriteria());
@@ -513,11 +521,13 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 	public void saysAnEnrolmentEndedOnlyWhenItWasOpenBefore() {
 		Program program = Context.getProgramWorkflowService().getProgram(1);
 		revision(20, "2026-10-21 16:00:00", clinician.getUserId());
-		sql("insert into patient_program_AUD (patient_program_id, REV, REVTYPE, date_enrolled, date_completed, voided, program_id, patient_id)"
+		sql("insert into patient_program_AUD (patient_program_id, REV, REVTYPE, "
+		        + "date_enrolled, date_completed, voided, program_id, patient_id)"
 		        + " values (701, 20, 1, '2026-10-01 00:00:00', '2026-10-21 00:00:00', false, %d, %d)",
 		    program.getProgramId(), PATIENT);
 		revision(21, "2026-10-21 17:00:00", clinician.getUserId());
-		sql("insert into patient_program_AUD (patient_program_id, REV, REVTYPE, date_enrolled, date_completed, voided, program_id, patient_id)"
+		sql("insert into patient_program_AUD (patient_program_id, REV, REVTYPE, "
+		        + "date_enrolled, date_completed, voided, program_id, patient_id)"
 		        + " values (701, 21, 1, '2026-10-02 00:00:00', '2026-10-21 00:00:00', false, %d, %d)",
 		    program.getProgramId(), PATIENT);
 		
@@ -533,7 +543,8 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		java.util.Map<String, Object> enrolment = AuditTables
 		        .select("select patient_program_id, patient_id from patient_program where program_id = 1").get(0);
 		revision(22, "2026-10-21 18:00:00", clinician.getUserId());
-		sql("insert into patient_program_AUD (patient_program_id, REV, REVTYPE, date_enrolled, voided, program_id, patient_id)"
+		sql("insert into patient_program_AUD (patient_program_id, REV, "
+		        + "REVTYPE, date_enrolled, voided, program_id, patient_id)"
 		        + " values (%d, 22, 0, '2026-10-21 00:00:00', false, 1, %d)",
 		    Rows.integer(enrolment, "patient_program_id"), Rows.integer(enrolment, "patient_id"));
 		sql("insert into patient_state_AUD (patient_state_id, REV, REVTYPE, voided, start_date, patient_program_id, state)"
@@ -554,7 +565,8 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		Context.getPersonService().savePerson(person);
 		Context.flushSession();
 		revision(23, "2026-10-21 19:00:00", clinician.getUserId());
-		sql("insert into person_name_AUD (person_name_id, REV, REVTYPE, preferred, given_name, family_name, voided, person_id)"
+		sql("insert into person_name_AUD (person_name_id, REV, REVTYPE, "
+		        + "preferred, given_name, family_name, voided, person_id)"
 		        + " values (%d, 23, 1, true, 'Peter', 'Okello', false, %d)",
 		    person.getPersonName().getPersonNameId(), person.getPersonId());
 		
@@ -658,29 +670,36 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_STUDIES_YES_CONCEPT, yes.getUuid());
 		Program program = Context.getProgramWorkflowService().getProgram(1);
 		revision(REGISTERED, "2026-10-21 08:58:00", clinician.getUserId());
-		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, birthdate, dead, voided) values (%d, %d, 0, 'F', '1976-08-25 00:00:00', false, false)",
+		sql("insert into person_AUD (person_id, REV, REVTYPE, gender, birthdate, dead, "
+		        + "voided) values (%d, %d, 0, 'F', '1976-08-25 00:00:00', false, false)",
 		    PATIENT, REGISTERED);
 		sql("insert into patient_AUD (patient_id, REV, voided) values (%d, %d, false)", PATIENT, REGISTERED);
-		sql("insert into person_name_AUD (person_name_id, REV, REVTYPE, preferred, given_name, middle_name, family_name, voided, person_id)"
+		sql("insert into person_name_AUD (person_name_id, REV, REVTYPE, "
+		        + "preferred, given_name, middle_name, family_name, voided, person_id)"
 		        + " values (7, %d, 0, true, 'Collet', 'Test', 'Chebaskwony', false, %d)",
 		    REGISTERED, PATIENT);
-		sql("insert into patient_identifier_AUD (patient_identifier_id, REV, REVTYPE, identifier, preferred, voided, patient_id, identifier_type)"
+		sql("insert into patient_identifier_AUD (patient_identifier_id, REV, "
+		        + "REVTYPE, identifier, preferred, voided, patient_id, identifier_type)"
 		        + " values (4, %d, 0, '6TS-4', true, false, %d, 1)",
 		    REGISTERED, PATIENT);
-		sql("insert into person_attribute_AUD (person_attribute_id, REV, REVTYPE, value, voided, person_id, person_attribute_type_id)"
+		sql("insert into person_attribute_AUD (person_attribute_id, REV, "
+		        + "REVTYPE, value, voided, person_id, person_attribute_type_id)"
 		        + " values (801, %d, 0, '1', false, %d, %d)",
 		    REGISTERED, PATIENT, clinic.getPersonAttributeTypeId());
-		sql("insert into person_attribute_AUD (person_attribute_id, REV, REVTYPE, value, voided, person_id, person_attribute_type_id)"
+		sql("insert into person_attribute_AUD (person_attribute_id, REV, "
+		        + "REVTYPE, value, voided, person_id, person_attribute_type_id)"
 		        + " values (802, %d, 0, '%d', false, %d, %d)",
 		    REGISTERED, yes.getConceptId(), PATIENT, consent.getPersonAttributeTypeId());
-		sql("insert into patient_program_AUD (patient_program_id, REV, REVTYPE, date_enrolled, voided, program_id, patient_id)"
+		sql("insert into patient_program_AUD (patient_program_id, REV, "
+		        + "REVTYPE, date_enrolled, voided, program_id, patient_id)"
 		        + " values (701, %d, 0, '2026-10-21 00:00:00', false, %d, %d)",
 		    REGISTERED, program.getProgramId(), PATIENT);
 	}
 	
 	private void userCreated() {
 		revision(USER_CREATED, "2026-10-20 17:05:00", 1);
-		sql("insert into users_AUD (user_id, REV, REVTYPE, retired, username, system_id, person_id) values (%d, %d, 0, false, 'clinician', '2-4', %d)",
+		sql("insert into users_AUD (user_id, REV, REVTYPE, retired, username, "
+		        + "system_id, person_id) values (%d, %d, 0, false, 'clinician', '2-4', %d)",
 		    clinician.getUserId(), USER_CREATED, clinician.getPerson().getPersonId());
 		sql("insert into user_role_AUD (REV, user_id, role, REVTYPE) values (%d, %d, 'Organizational: ACT Clinician', 0)",
 		    USER_CREATED, clinician.getUserId());
@@ -692,7 +711,8 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	private void obs(int obsId, int revision, int type, boolean voided, Concept concept, String column, Object value) {
-		sql("insert into obs_AUD (obs_id, REV, REVTYPE, person_id, concept_id, encounter_id, voided, %s) values (%d, %d, %d, %d, %d, %d, %s, %s)",
+		sql("insert into obs_AUD (obs_id, REV, REVTYPE, person_id, concept_id, "
+		        + "encounter_id, voided, %s) values (%d, %d, %d, %d, %d, %d, %s, %s)",
 		    column, obsId, revision, type, PATIENT, concept.getConceptId(), encounter.getEncounterId(), voided, value);
 	}
 	

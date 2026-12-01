@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Default implementation of {@link org.openmrs.module.actcore.api.NextStepsService}. It has no DAO,
  * since it reads only through core's services and ACT Core's other services.
  */
+@Transactional
 public class NextStepsServiceImpl extends BaseOpenmrsService implements NextStepsService {
 	
 	/**

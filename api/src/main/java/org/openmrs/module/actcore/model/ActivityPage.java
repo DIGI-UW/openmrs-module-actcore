@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * One page of the activity log entries a search matches, with how many entries it matches in all.
  *
- * @see org.openmrs.module.actcore.api.AuditLogService#getActivity(org.openmrs.module.actcore.api.search.ActivitySearchCriteria)
+ * @see org.openmrs.module.actcore.api.AuditLogService#getActivity
  */
 public class ActivityPage {
 	
