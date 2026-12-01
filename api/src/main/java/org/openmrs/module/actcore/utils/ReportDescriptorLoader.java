@@ -59,7 +59,7 @@ public class ReportDescriptorLoader {
 			log.info("Loaded report descriptors");
 			return Outcome.LOADED;
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Failed to load report descriptors", e);
 			return Outcome.FAILED;
 		}

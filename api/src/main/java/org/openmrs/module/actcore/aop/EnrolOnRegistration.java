@@ -89,7 +89,7 @@ public class EnrolOnRegistration implements MethodInterceptor {
 			}
 			programs.savePatientProgram(enrolment);
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			// Registration stands; the chart's Programs page can enrol the patient instead.
 			log.error("Could not enrol {} in the RHD Registry", patient.getUuid(), e);
 		}

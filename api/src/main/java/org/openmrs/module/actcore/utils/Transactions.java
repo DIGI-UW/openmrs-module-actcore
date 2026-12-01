@@ -65,7 +65,7 @@ public final class Transactions {
 		try {
 			unit.run();
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			if (!isConcurrencyFailure(e)) {
 				throw e;
 			}

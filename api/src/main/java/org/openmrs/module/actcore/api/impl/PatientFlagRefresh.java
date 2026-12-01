@@ -126,7 +126,7 @@ class PatientFlagRefresh {
 				try {
 					refreshDeferred(patientId);
 				}
-				catch (Exception e) {
+				catch (RuntimeException e) {
 					log.error("Could not refresh the flags of patient {}, saved during the refresh", patientId, e);
 				}
 			}
@@ -219,7 +219,7 @@ class PatientFlagRefresh {
 					}
 				});
 			}
-			catch (Exception e) {
+			catch (RuntimeException e) {
 				log.error("Could not refresh flag {} for patient {}", flagId, patientId, e);
 			}
 		}
@@ -233,7 +233,7 @@ class PatientFlagRefresh {
 					}
 				});
 			}
-			catch (Exception e) {
+			catch (RuntimeException e) {
 				log.error("Could not sync the list of flag {} for patient {}", flagId, patientId, e);
 			}
 		}
@@ -290,7 +290,7 @@ class PatientFlagRefresh {
 		try {
 			refreshAdherence();
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			adherenceFailed = true;
 			log.error("Prophylaxis adherence refresh before the flags failed; the flags read its last run", e);
 		}
@@ -310,7 +310,7 @@ class PatientFlagRefresh {
 			try {
 				reconcile(flagService, flag);
 			}
-			catch (Exception e) {
+			catch (RuntimeException e) {
 				// One bad criterion must not stop the flags behind it from being refreshed.
 				failed++;
 				log.error("Could not refresh flag '{}'", flag.getName(), e);
@@ -335,7 +335,7 @@ class PatientFlagRefresh {
 		try {
 			Context.getService(RaisedFlagService.class).lowerAll(flag.getFlagId());
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Could not clear when flag '{}' was raised", flag.getName(), e);
 		}
 	}
@@ -353,7 +353,7 @@ class PatientFlagRefresh {
 			Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_REFRESH_LAST_FINISHED,
 			    Instant.now().toString());
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Could not record when the patient flag refresh finished", e);
 		}
 	}

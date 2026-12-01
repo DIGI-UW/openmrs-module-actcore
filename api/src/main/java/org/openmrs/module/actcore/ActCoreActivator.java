@@ -29,6 +29,7 @@ import org.openmrs.module.actcore.aop.CloseEnrolmentsOnDeath;
 import org.openmrs.module.actcore.tasks.AdherenceRefreshTask;
 import org.openmrs.module.actcore.tasks.PatientFlagRefreshTask;
 import org.openmrs.module.actcore.utils.ReportDescriptorLoader;
+import org.openmrs.scheduler.SchedulerException;
 import org.openmrs.scheduler.SchedulerService;
 import org.openmrs.scheduler.TaskDefinition;
 import org.openmrs.util.PrivilegeConstants;
@@ -114,7 +115,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 	 * @param work the work
 	 * @return what the work returns
 	 * @throws APIException when the module has not started, so has no daemon token, or the work throws
-	 *             an exception, which becomes its cause
+	 *             a runtime exception, which becomes its cause
 	 */
 	public static <T> T runAsDaemon(String task, String failure, Supplier<T> work) {
 		DaemonToken token = daemonToken;
@@ -122,12 +123,12 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 			throw new APIException("ACT Core has not started, so it cannot " + task);
 		}
 		List<T> result = new ArrayList<T>(1);
-		Exception[] thrown = new Exception[1];
+		RuntimeException[] thrown = new RuntimeException[1];
 		Daemon.runInDaemonThreadAndWait(() -> {
 			try {
 				result.add(work.get());
 			}
-			catch (Exception e) {
+			catch (RuntimeException e) {
 				thrown[0] = e;
 			}
 		}, token);
@@ -255,12 +256,12 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 						log.info("Ended {} open enrolments of patients already recorded dead", ended);
 					}
 				}
-				catch (Exception e) {
+				catch (RuntimeException e) {
 					log.error("Could not end the open enrolments of patients already recorded dead", e);
 				}
 			}, daemonToken);
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Could not end the open enrolments of patients already recorded dead", e);
 		}
 	}
@@ -315,7 +316,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 			log.info("Registered '{}' every {}s", name, task.getRepeatInterval());
 			return true;
 		}
-		catch (Exception e) {
+		catch (SchedulerException | RuntimeException e) {
 			// A module that cannot schedule itself must still start, or it takes the whole
 			// distribution down with it on a machine where the scheduler is unavailable.
 			log.error("Could not schedule '{}'", name, e);
@@ -340,7 +341,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 		try {
 			takeTasksOffStartup();
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Could not take ACT Core's tasks off the scheduler's startup", e);
 		}
 		finally {
@@ -388,7 +389,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 				names.add(name.trim());
 			}
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Could not read which tasks a stop took off the scheduler's startup", e);
 		}
 		return names;
@@ -399,7 +400,7 @@ public class ActCoreActivator extends BaseModuleActivator implements DaemonToken
 			Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_TASKS_OFF_WHILE_STOPPED,
 			    StringUtils.join(names, ","));
 		}
-		catch (Exception e) {
+		catch (RuntimeException e) {
 			log.error("Could not update the record of the tasks a stop took off the scheduler's startup", e);
 		}
 	}

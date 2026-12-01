@@ -170,7 +170,7 @@ class AdherenceRefresh {
 					    () -> Transactions.inPatientTransaction(patientId, () -> rewritePatient(patientId, today)));
 					PatientFlagRefresh.refreshPatient(patientId);
 				}
-				catch (Exception e) {
+				catch (RuntimeException e) {
 					log.error("Could not refresh patient {}, saved during the adherence refresh", patientId, e);
 				}
 			}

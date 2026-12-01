@@ -111,7 +111,7 @@ class FlagListSync {
 			try {
 				sync(flag, listed, marked.get(flag.getUuid()), result);
 			}
-			catch (Exception e) {
+			catch (RuntimeException e) {
 				result.failures++;
 				log.error("Could not sync the list for flag '{}'", flag.getName(), e);
 			}
