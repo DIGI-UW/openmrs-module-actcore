@@ -461,7 +461,7 @@ class FormDownload {
 		for (Obs obs : answers) {
 			String value = value(obs, locale);
 			// An obs group sharing its member's concept has no value of its own; joining it leaves a stray "; ".
-			if (!value.isEmpty()) {
+			if (StringUtils.isNotEmpty(value)) {
 				values.add(value);
 			}
 		}
