@@ -489,9 +489,9 @@ class FormDownload {
 	
 	/**
 	 * Reads the answers to the concepts in the encounters, keyed by encounter id and then by concept
-	 * id, each list in the order the answers were saved. It reads the observations in batches. An obs
-	 * group is left out when one of its own members was read too, since that member's value is the
-	 * answer; in the ACT forms a group and its question often share a concept.
+	 * id, each list in obs id order, which is the order the answers were saved. An obs group is left
+	 * out when one of its members was read too, whatever the group's concept: in the ACT forms a group
+	 * and its member often share a concept, and the group's empty value would otherwise lead the cell.
 	 */
 	private static Map<Integer, Map<Integer, List<Obs>>> answers(List<Encounter> encounters, List<Concept> concepts) {
 		Map<Integer, Map<Integer, List<Obs>>> answers = new HashMap<Integer, Map<Integer, List<Obs>>>();
