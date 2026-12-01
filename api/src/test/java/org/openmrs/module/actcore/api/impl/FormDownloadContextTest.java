@@ -197,6 +197,51 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
+	public void build_shouldLeaveOutTheBlankValueOfAGroupThatSharesItsConcept() {
+		Encounter echo = encounter(7, 0);
+		Obs unanswered = new Obs(echo.getPatient(), finding, echo.getEncounterDatetime(), echo.getLocation());
+		unanswered.setEncounter(echo);
+		Obs other = new Obs(echo.getPatient(), concept("Procedure type", "Coded"), echo.getEncounterDatetime(),
+		        echo.getLocation());
+		other.setEncounter(echo);
+		other.setValueCoded(yes);
+		unanswered.addGroupMember(other);
+		Context.getObsService().saveObs(unanswered, null);
+		Obs group = new Obs(echo.getPatient(), finding, echo.getEncounterDatetime(), echo.getLocation());
+		group.setEncounter(echo);
+		Obs member = new Obs(echo.getPatient(), finding, echo.getEncounterDatetime(), echo.getLocation());
+		member.setEncounter(echo);
+		member.setValueCoded(severe);
+		group.addGroupMember(member);
+		Context.getObsService().saveObs(group, null);
+		
+		assertEquals(severe.getName().getName(), build(false, false, null, null).rows.get(0).get(6));
+		FormDownload.Table perPatient = new FormDownload().buildPerPatient(
+		    Collections.singletonList(choice(form, "Echo", finding, "MR")), null, null, false, false,
+		    filters(null, null, null));
+		assertEquals(severe.getName().getName(), row(perPatient, "6TS-4").get(5));
+	}
+	
+	@Test
+	public void build_shouldGiveAChosenGroupWithoutAValueTypeItsMembersValues() {
+		Concept valve = concept("Mitral valve", "N/A");
+		Concept area = concept("Mitral valve area", "Numeric");
+		Encounter echo = encounter(7, 0);
+		Obs group = new Obs(echo.getPatient(), valve, echo.getEncounterDatetime(), echo.getLocation());
+		group.setEncounter(echo);
+		Obs member = new Obs(echo.getPatient(), area, echo.getEncounterDatetime(), echo.getLocation());
+		member.setEncounter(echo);
+		member.setValueNumeric(1.5);
+		group.addGroupMember(member);
+		Context.getObsService().saveObs(group, null);
+		
+		FormDownload.Table table = new FormDownload().build(form, Arrays.asList(valve, area), Arrays.asList("Valve", "Area"),
+		    null, null, false, false);
+		
+		assertEquals(Arrays.asList("1.5", "1.5"), table.rows.get(0).subList(5, 7));
+	}
+	
+	@Test
 	public void build_shouldGiveAResearchDownloadOnlyThePatientsWhoOptedIn() {
 		encounter(7, 0);
 		encounter(2, 0);

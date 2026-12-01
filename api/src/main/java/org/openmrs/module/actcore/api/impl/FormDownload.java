@@ -459,7 +459,11 @@ class FormDownload {
 	private static String joined(List<Obs> answers, Locale locale) {
 		List<String> values = new ArrayList<String>();
 		for (Obs obs : answers) {
-			values.add(value(obs, locale));
+			String value = value(obs, locale);
+			// An obs group sharing its member's concept has no value of its own; joining it leaves a stray "; ".
+			if (StringUtils.isNotEmpty(value)) {
+				values.add(value);
+			}
 		}
 		return StringUtils.join(values, "; ");
 	}

@@ -36,6 +36,7 @@
       </column>
     </createTable>
   </changeSet>
+
   <changeSet id="actcore-2026-10-07-injection-timing" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_injection_timing"/></not>
@@ -57,6 +58,7 @@
       <column name="injection_date"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-10-13-next-steps-patient-information" author="UW DIGI">
     <comment>Adds the Patient Information step's encounter type to actcore.nextSteps.encounterTypes where it still holds the earlier default</comment>
     <update tableName="global_property">
@@ -64,6 +66,7 @@
       <where>property = 'actcore.nextSteps.encounterTypes' AND property_value = 'bpg:04cf03db-3b8e-5020-84b0-50b06338767a,oral:55271793-ef37-58da-9d86-1d9092a5a809,consult:c2503561-c00d-5460-8157-43d594472b4a,echo:730f5ec2-7102-55d0-8602-2d792844f245,procedures:c9b87090-8768-50be-987e-8ca0a8983429,inr:b4bb88a3-9a04-5142-85bd-bb63c270f632'</where>
     </update>
   </changeSet>
+
   <changeSet id="actcore-2026-10-20-download-log" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_download_log"/></not>
@@ -87,6 +90,7 @@
       <column name="date_created"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-10-20-raised-flag" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_raised_flag"/></not>
@@ -113,6 +117,7 @@
       <column name="flag_id"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-10-20-raised-flag-seed" author="UW DIGI">
     <comment>Dates each flag raised now from the patient's time on its list, else from its oldest row</comment>
     <sql>
@@ -128,6 +133,7 @@
       GROUP BY pf.patient_id, pf.flag_id
     </sql>
   </changeSet>
+
   <changeSet id="actcore-2026-10-22-flag-dismissal" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_flag_dismissal"/></not>
@@ -161,6 +167,7 @@
       ORDER BY date_dismissed
     </sql>
   </changeSet>
+
   <changeSet id="actcore-2026-10-26-run-chart-record" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_run_chart_record"/></not>
@@ -220,6 +227,7 @@
       <column name="record_date"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-10-26-run-chart-run" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_run_chart_run"/></not>
@@ -256,6 +264,7 @@
       <column name="finished"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-10-27-screening-count" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <not><tableExists tableName="actcore_screening_count"/></not>
@@ -341,6 +350,7 @@
       <column name="month"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-10-29-drop-run-chart-record" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <tableExists tableName="actcore_run_chart_record"/>
@@ -348,6 +358,7 @@
     <comment>Run charts are calculated when viewed, so the nightly snapshot's rows go</comment>
     <dropTable tableName="actcore_run_chart_record"/>
   </changeSet>
+
   <changeSet id="actcore-2026-10-29-drop-run-chart-run" author="UW DIGI">
     <preConditions onFail="MARK_RAN">
       <tableExists tableName="actcore_run_chart_run"/>
@@ -355,6 +366,7 @@
     <comment>The snapshot's run log goes with the snapshot</comment>
     <dropTable tableName="actcore_run_chart_run"/>
   </changeSet>
+
   <changeSet id="actcore-2026-10-29-drop-run-chart-task" author="UW DIGI">
     <comment>The scheduled snapshot task goes with the snapshot; its properties first, which reference it</comment>
     <delete tableName="scheduler_task_config_property">
@@ -364,6 +376,7 @@
       <where>name = 'RHD Run Chart Snapshot'</where>
     </delete>
   </changeSet>
+
   <changeSet id="actcore-2026-11-02-next-steps-refer" author="UW DIGI">
     <comment>Adds the referral encounter type to actcore.nextSteps.encounterTypes where it still holds a module default before it</comment>
     <update tableName="global_property">
@@ -375,6 +388,7 @@
       <where>property = 'actcore.nextSteps.encounterTypes' AND property_value = 'bpg:04cf03db-3b8e-5020-84b0-50b06338767a,oral:55271793-ef37-58da-9d86-1d9092a5a809,consult:c2503561-c00d-5460-8157-43d594472b4a,echo:730f5ec2-7102-55d0-8602-2d792844f245,procedures:c9b87090-8768-50be-987e-8ca0a8983429,inr:b4bb88a3-9a04-5142-85bd-bb63c270f632,patientInfo:ffdc883f-f99f-496a-83f9-2c3c581e1af0'</where>
     </update>
   </changeSet>
+
   <changeSet id="actcore-2026-11-22-download-log-uuid" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not><columnExists tableName="actcore_download_log" columnName="uuid"/></not>
@@ -392,6 +406,7 @@
     <addNotNullConstraint tableName="actcore_download_log" columnName="uuid" columnDataType="char(38)"/>
     <addUniqueConstraint tableName="actcore_download_log" columnNames="uuid" constraintName="actcore_download_log_uuid"/>
   </changeSet>
+
   <changeSet id="actcore-2026-11-22-flag-dismissal-uuid" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not><columnExists tableName="actcore_flag_dismissal" columnName="uuid"/></not>
@@ -409,6 +424,7 @@
     <addNotNullConstraint tableName="actcore_flag_dismissal" columnName="uuid" columnDataType="char(38)"/>
     <addUniqueConstraint tableName="actcore_flag_dismissal" columnNames="uuid" constraintName="actcore_flag_dismissal_uuid"/>
   </changeSet>
+
   <changeSet id="actcore-2026-11-22-screening-count-uuid" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not><columnExists tableName="actcore_screening_count" columnName="uuid"/></not>
@@ -426,6 +442,7 @@
     <addNotNullConstraint tableName="actcore_screening_count" columnName="uuid" columnDataType="char(38)"/>
     <addUniqueConstraint tableName="actcore_screening_count" columnNames="uuid" constraintName="actcore_screening_count_uuid"/>
   </changeSet>
+
   <changeSet id="actcore-2026-11-22-screening-count-data" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not><columnExists tableName="actcore_screening_count" columnName="creator"/></not>
@@ -456,6 +473,7 @@
     <addForeignKeyConstraint baseTableName="actcore_screening_count" baseColumnNames="voided_by"
         constraintName="actcore_screening_count_voided_by" referencedTableName="users" referencedColumnNames="user_id"/>
   </changeSet>
+
   <changeSet id="actcore-2026-11-22-screening-count-month-index" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not><indexExists tableName="actcore_screening_count" indexName="actcore_screening_count_location_month_all"/></not>
@@ -466,6 +484,7 @@
       <column name="month"/>
     </createIndex>
   </changeSet>
+
   <changeSet id="actcore-2026-11-22-screening-count-month-not-unique" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <indexExists tableName="actcore_screening_count" indexName="actcore_screening_count_location_month"/>
@@ -473,6 +492,7 @@
     <comment>A replaced month stays as a voided row, so a clinic's month is no longer unique</comment>
     <dropIndex tableName="actcore_screening_count" indexName="actcore_screening_count_location_month"/>
   </changeSet>
+
   <changeSet id="actcore-2026-11-25-moved-task-classes" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not>
@@ -495,6 +515,7 @@
       <where>schedulable_class in ('org.openmrs.module.actcore.adherence.AdherenceRefreshTask', 'org.openmrs.module.rhdflags.adherence.AdherenceRefreshTask')</where>
     </update>
   </changeSet>
+
   <changeSet id="actcore-2026-11-30-download-log-creator" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <columnExists tableName="actcore_download_log" columnName="user_id"/>
@@ -502,6 +523,7 @@
     <comment>The user who downloaded becomes the download's creator, keeping its foreign key to users</comment>
     <renameColumn tableName="actcore_download_log" oldColumnName="user_id" newColumnName="creator" columnDataType="int"/>
   </changeSet>
+
   <!-- Apart from the rename, so a run stopped after it on MySQL or MariaDB still ends with creator required. -->
   <changeSet id="actcore-2026-11-30-download-log-creator-required" author="mherman22">
     <preConditions onFail="MARK_RAN">
@@ -510,6 +532,7 @@
     <comment>MySQL and MariaDB rename by redefining the column, which leaves creator nullable</comment>
     <addNotNullConstraint tableName="actcore_download_log" columnName="creator" columnDataType="int"/>
   </changeSet>
+
   <changeSet id="actcore-2026-11-30-download-log-data" author="mherman22">
     <preConditions onFail="MARK_RAN">
       <not><columnExists tableName="actcore_download_log" columnName="voided"/></not>
