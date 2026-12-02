@@ -498,8 +498,9 @@ public abstract class ActCoreRestController extends BaseRestController {
 		}
 		RequestContext context = new RequestContext();
 		context.setRequest(((ServletRequestAttributes) attributes).getRequest());
-		context.setStartIndex(startIndex);
-		context.setLimit(served);
+		// A context of the page's last row alone, as the REST module refuses a limit above its absolute cap.
+		context.setStartIndex(startIndex + served - 1);
+		context.setLimit(1);
 		return page.add("links", Collections.singletonList(context.getNextLink()));
 	}
 }

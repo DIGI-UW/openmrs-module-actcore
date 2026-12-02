@@ -66,7 +66,8 @@ public class ActivityController extends ActCoreRestController {
 	 * @param startIndex the first entry to give, from 0; null for 0
 	 * @param limit the most entries to give, capped at {@link ActCoreConstants#LOG_MAX_LIMIT}; null or
 	 *            below 1 for {@link ActCoreConstants#LOG_DEFAULT_LIMIT}
-	 * @return the entries as {@code results}, with {@code totalCount} and the days read
+	 * @return the entries as {@code results}, with {@code totalCount}, the days read, and while entries
+	 *         remain a {@code next} link in {@code links}
 	 * @throws org.openmrs.api.APIAuthenticationException when the user lacks
 	 *             {@link ActCoreConstants#AUDITLOGWEB_VIEW_AUDIT_LOGS}
 	 * @throws IllegalRequestException when the kind or a date is not recognised, or the start is after

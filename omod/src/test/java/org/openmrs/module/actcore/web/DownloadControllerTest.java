@@ -37,6 +37,7 @@ import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.openmrs.Concept;
@@ -76,10 +77,14 @@ import org.openmrs.module.actcore.model.FormDownloadFilters;
 import org.openmrs.module.actcore.model.FormDownloadTable;
 import org.openmrs.module.actcore.utils.TransactionsInTest;
 import org.openmrs.module.webservices.rest.SimpleObject;
+import org.openmrs.module.webservices.rest.web.Hyperlink;
 import org.openmrs.module.webservices.rest.web.response.IllegalRequestException;
 import org.openmrs.util.PrivilegeConstants;
 import org.openmrs.web.test.BaseModuleWebContextSensitiveTest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 	
@@ -287,6 +292,31 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 	private static void renameDownloadLog(String from, String to) {
 		TransactionsInTest.inNewTransaction(
 		    () -> Context.getAdministrationService().executeSQL("alter table " + from + " rename to " + to, false));
+	}
+	
+	@After
+	public void tearDown() {
+		RequestContextHolder.resetRequestAttributes();
+	}
+	
+	@Test
+	public void linksAPageOfTheDownloadsToTheNextWhileDownloadsRemain() throws Exception {
+		authenticateWith(with(ActCorePrivileges.DOWNLOAD_RESEARCH_DATA));
+		controller.download(body());
+		controller.download(body());
+		signInAs("reader", ActCoreConstants.AUDITLOGWEB_VIEW_READ_AUDIT_LOGS);
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/openmrs/ws/rest/v1/actcore/download");
+		request.addParameter("limit", "1");
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+		
+		SimpleObject first = controller.getDownloads(null, null, null, null, null, 0, 1);
+		SimpleObject last = controller.getDownloads(null, null, null, null, null, 1, 1);
+		
+		assertEquals(Integer.valueOf(2), first.get("totalCount"));
+		Hyperlink next = (Hyperlink) ((List<?>) first.get("links")).get(0);
+		assertEquals("next", next.getRel());
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/download?limit=1&startIndex=1", next.getUri());
+		assertNull(last.get("links"));
 	}
 	
 	@Test
