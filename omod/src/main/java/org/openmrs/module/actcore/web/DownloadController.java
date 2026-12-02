@@ -189,9 +189,11 @@ public class DownloadController extends ActCoreRestController {
 			        .add("list", list == null ? null : list(list.toString())).add("detail", download.getDetail())
 			        .add("identifiers", download.getIdentifiers()).add("unreadable", download.isUnreadable()));
 		}
-		return new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
-		        .add("from", filter.getFrom().toString())
-		        .add("to", filter.getTo() == null ? null : filter.getTo().toString());
+		return withNextLink(
+		    new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
+		            .add("from", filter.getFrom().toString())
+		            .add("to", filter.getTo() == null ? null : filter.getTo().toString()),
+		    filter.getStartIndex(), results.size(), page.getTotalCount());
 	}
 	
 	/**

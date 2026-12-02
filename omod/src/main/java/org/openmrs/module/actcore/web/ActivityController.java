@@ -107,9 +107,11 @@ public class ActivityController extends ActCoreRestController {
 			        .add("summary", entry.getSummary()).add("target", target(entry.getTarget()))
 			        .add("encounter", encounter(entry.getEncounter())).add("ip", null).add("userAgent", null));
 		}
-		return new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
-		        .add("from", filter.getFrom().toString())
-		        .add("to", filter.getTo() == null ? null : filter.getTo().toString());
+		return withNextLink(
+		    new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
+		            .add("from", filter.getFrom().toString())
+		            .add("to", filter.getTo() == null ? null : filter.getTo().toString()),
+		    filter.getStartIndex(), results.size(), page.getTotalCount());
 	}
 	
 	/**

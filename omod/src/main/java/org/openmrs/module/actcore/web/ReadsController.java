@@ -100,8 +100,10 @@ public class ReadsController extends ActCoreRestController {
 			        .add("sessionId", row.getSessionId()).add("ip", row.getIp()).add("userAgent", row.getUserAgent())
 			        .add("sameClinicAsUser", row.getSameClinicAsUser()));
 		}
-		return new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
-		        .add("from", filter.getFrom().toString())
-		        .add("to", filter.getTo() == null ? null : filter.getTo().toString());
+		return withNextLink(
+		    new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
+		            .add("from", filter.getFrom().toString())
+		            .add("to", filter.getTo() == null ? null : filter.getTo().toString()),
+		    filter.getStartIndex(), results.size(), page.getTotalCount());
 	}
 }

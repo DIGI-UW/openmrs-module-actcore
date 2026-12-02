@@ -31,6 +31,7 @@ import org.openmrs.api.context.ContextAuthenticationException;
 import org.openmrs.module.actcore.model.LogUser;
 import org.openmrs.module.actcore.utils.ProxyPrivileges;
 import org.openmrs.module.webservices.rest.SimpleObject;
+import org.openmrs.module.webservices.rest.web.RequestContext;
 import org.openmrs.module.webservices.rest.web.response.ConversionException;
 import org.openmrs.module.webservices.rest.web.response.IllegalRequestException;
 import org.openmrs.module.webservices.rest.web.response.ObjectNotFoundException;
@@ -51,6 +52,9 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.method.support.ModelAndViewContainer;
@@ -471,5 +475,31 @@ public abstract class ActCoreRestController extends BaseRestController {
 		return who == null ? null
 		        : new SimpleObject().add("uuid", who.getUuid()).add("username", who.getUsername())
 		                .add("display", who.getDisplay()).add("role", who.getRole());
+	}
+	
+	/**
+	 * Adds a {@code next} link to a page of a log while rows remain after it, as the REST module's
+	 * paged resources do, so a client can follow the links to read every page.
+	 * <p>
+	 * The link repeats the request being served with {@code startIndex} moved to the row after the last
+	 * one the page gave, which stays right when the service gave fewer rows than the limit asked for.
+	 * Outside a request, such as a direct call, the page is returned without links.
+	 *
+	 * @param page the page, holding {@code results}
+	 * @param startIndex the index of the page's first row, from 0
+	 * @param served how many rows the page holds
+	 * @param totalCount how many rows match in all
+	 * @return the same page, with {@code links} when another page follows
+	 */
+	static SimpleObject withNextLink(SimpleObject page, int startIndex, int served, long totalCount) {
+		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+		if (!(attributes instanceof ServletRequestAttributes) || served < 1 || startIndex + served >= totalCount) {
+			return page;
+		}
+		RequestContext context = new RequestContext();
+		context.setRequest(((ServletRequestAttributes) attributes).getRequest());
+		context.setStartIndex(startIndex);
+		context.setLimit(served);
+		return page.add("links", Collections.singletonList(context.getNextLink()));
 	}
 }
