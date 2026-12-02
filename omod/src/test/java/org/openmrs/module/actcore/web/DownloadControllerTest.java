@@ -320,6 +320,32 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 	}
 	
 	@Test
+	public void linksAPageOfTheDownloadsCutToTheirCapToTheRowAfterItsLast() throws Exception {
+		authenticateWith(with(ActCorePrivileges.DOWNLOAD_RESEARCH_DATA));
+		controller.download(body());
+		Context.authenticate("admin", "test");
+		String table = ActCoreConstants.DOWNLOAD_LOG_TABLE;
+		for (int copy = 0; copy < ActCoreConstants.DOWNLOAD_MAX_LIMIT; copy++) {
+			Context.getAdministrationService().executeSQL("insert into " + table
+			        + " (creator, form_id, detail, date_created, uuid) select creator, form_id, detail, date_created, '"
+			        + UUID.randomUUID() + "' from " + table + " where download_id = (select min(download_id) from " + table
+			        + ")",
+			    false);
+		}
+		signInAs("reader", ActCoreConstants.AUDITLOGWEB_VIEW_READ_AUDIT_LOGS);
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/openmrs/ws/rest/v1/actcore/download");
+		request.addParameter("limit", "1000");
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+		
+		SimpleObject page = controller.getDownloads(null, null, null, null, null, 0, 1000);
+		
+		assertEquals(Integer.valueOf(501), page.get("totalCount"));
+		assertEquals(ActCoreConstants.DOWNLOAD_MAX_LIMIT, ((List<?>) page.get("results")).size());
+		Hyperlink next = (Hyperlink) ((List<?>) page.get("links")).get(0);
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/download?limit=1000&startIndex=500", next.getUri());
+	}
+	
+	@Test
 	public void recordsEachDownloadForWhoeverMayReadTheReadAuditLog() throws Exception {
 		Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_DOWNLOAD_IDENTIFYING_CONCEPTS,
 		    question.getUuid());

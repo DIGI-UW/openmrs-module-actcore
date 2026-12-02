@@ -206,13 +206,7 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 	
 	@Test
 	public void linksEachPageOfTheActivityToTheNextUntilTheLastAsTheRestModuleDoes() {
-		for (int rev = 11; rev <= 12; rev++) {
-			sql("insert into revision_entity (id, timestamp, changedBy, changedOn) values (" + rev
-			        + ", 0, 1, '2026-10-21 10:5" + rev % 10 + ":14')");
-			sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, encounter_datetime, form_id,"
-			        + " patient_id) values (" + rev + ", " + rev + ", 0, 'enc" + rev
-			        + "', false, '2026-10-21 10:52:00', 1, 7)");
-		}
+		revisions(11, 12);
 		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
 		
 		SimpleObject first = activityPage(0);
@@ -229,13 +223,7 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 	
 	@Test
 	public void givesNoLinksOutsideARequest() {
-		for (int rev = 11; rev <= 12; rev++) {
-			sql("insert into revision_entity (id, timestamp, changedBy, changedOn) values (" + rev
-			        + ", 0, 1, '2026-10-21 10:52:14')");
-			sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, encounter_datetime, form_id,"
-			        + " patient_id) values (" + rev + ", " + rev + ", 0, 'enc" + rev
-			        + "', false, '2026-10-21 10:52:00', 1, 7)");
-		}
+		revisions(11, 12);
 		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
 		
 		SimpleObject page = activity.getActivity("admin", null, null, null, null, null, 0, 1);
@@ -246,13 +234,7 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 	
 	@Test
 	public void linksAPageCutToTheLogCapToTheRowAfterItsLastEvenAboveTheRestModulesAbsoluteLimit() {
-		for (int rev = 11; rev <= 110; rev++) {
-			sql("insert into revision_entity (id, timestamp, changedBy, changedOn) values (" + rev
-			        + ", 0, 1, '2026-10-21 10:52:14')");
-			sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, encounter_datetime, form_id,"
-			        + " patient_id) values (" + rev + ", " + rev + ", 0, 'enc" + rev
-			        + "', false, '2026-10-21 10:52:00', 1, 7)");
-		}
+		revisions(11, 110);
 		Context.getAdministrationService().setGlobalProperty("webservices.rest.maxResultsAbsolute", "50");
 		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
 		request("/openmrs/ws/rest/v1/actcore/activity", "limit=500");
@@ -262,6 +244,36 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 		assertEquals(Integer.valueOf(101), page.get("totalCount"));
 		assertEquals(ActCoreConstants.LOG_MAX_LIMIT, ((List<?>) page.get("results")).size());
 		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/activity?limit=500&startIndex=100", next(page));
+	}
+	
+	@Test
+	public void linksAPageAskedToStartBelowZeroToTheRowAfterItsLast() {
+		revisions(11, 12);
+		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
+		request("/openmrs/ws/rest/v1/actcore/activity", "limit=1&startIndex=-5");
+		
+		SimpleObject page = activity.getActivity(null, null, null, null, null, null, -5, 1);
+		
+		assertEquals(1, ((List<?>) page.get("results")).size());
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/activity?limit=1&startIndex=1", next(page));
+	}
+	
+	@Test
+	public void linksAPageOfTheReadsCutToTheLogCapToTheRowAfterItsLast() {
+		for (int id = 2; id <= 101; id++) {
+			sql("insert into read_audit_log (id, entity_name, read_success, username, user_uuid, event_time, session_id,"
+			        + " uuid) values (" + id + ", 'Patient', true, 'user" + id + "', 'user" + id + "-uuid', '"
+			        + Timestamp.valueOf(LocalDate.now().atTime(7, 41)) + "', '" + SESSION_ID + "', '" + UUID.randomUUID()
+			        + "')");
+		}
+		signInAs("reader", ActCoreConstants.AUDITLOGWEB_VIEW_READ_AUDIT_LOGS);
+		request("/openmrs/ws/rest/v1/actcore/reads", "limit=500");
+		
+		SimpleObject page = reads.getReads(null, null, null, null, 0, 500);
+		
+		assertEquals(Integer.valueOf(101), page.get("totalCount"));
+		assertEquals(ActCoreConstants.LOG_MAX_LIMIT, ((List<?>) page.get("results")).size());
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/reads?limit=500&startIndex=100", next(page));
 	}
 	
 	@Test
@@ -276,6 +288,17 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 		
 		assertEquals(Integer.valueOf(2), page.get("totalCount"));
 		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/reads?limit=1&startIndex=1", next(page));
+	}
+	
+	/** Adds an encounter's creation at each revision from the first to the last given. */
+	private static void revisions(int first, int last) {
+		for (int rev = first; rev <= last; rev++) {
+			sql("insert into revision_entity (id, timestamp, changedBy, changedOn) values (" + rev
+			        + ", 0, 1, '2026-10-21 10:52:14')");
+			sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, encounter_datetime, form_id,"
+			        + " patient_id) values (" + rev + ", " + rev + ", 0, 'enc" + rev
+			        + "', false, '2026-10-21 10:52:00', 1, 7)");
+		}
 	}
 	
 	private SimpleObject activityPage(int startIndex) {

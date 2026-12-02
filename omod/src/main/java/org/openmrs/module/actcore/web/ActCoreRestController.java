@@ -478,28 +478,33 @@ public abstract class ActCoreRestController extends BaseRestController {
 	}
 	
 	/**
-	 * Adds a {@code next} link to a page of a log while rows remain after it, as the REST module's
-	 * paged resources do, so a client can follow the links to read every page.
+	 * Adds a {@code next} link in {@code links} to a page of a log while rows remain after it, as the
+	 * REST module's paged resources do, so a client can follow the links to read every page.
+	 * <p>
+	 * No {@code prev} link is given: nothing reads one, as {@code openmrsFetchAll} follows {@code next}
+	 * only, and a correct one would need each service's capped page size.
 	 * <p>
 	 * The link repeats the request being served with {@code startIndex} moved to the row after the last
-	 * one the page gave, which stays right when the service gave fewer rows than the limit asked for.
-	 * Outside a request, such as a direct call, the page is returned without links.
+	 * one the page gave, which stays right when the service gave fewer rows than the limit asked for. A
+	 * start below 0 is taken as 0, as the services do. Outside a request, such as a direct call, the
+	 * page is returned without links.
 	 *
 	 * @param page the page, holding {@code results}
-	 * @param startIndex the index of the page's first row, from 0
+	 * @param startIndex the start the request asked for, from 0
 	 * @param served how many rows the page holds
 	 * @param totalCount how many rows match in all
 	 * @return the same page, with {@code links} when another page follows
 	 */
 	static SimpleObject withNextLink(SimpleObject page, int startIndex, int served, long totalCount) {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-		if (!(attributes instanceof ServletRequestAttributes) || served < 1 || startIndex + served >= totalCount) {
+		int start = Math.max(startIndex, 0);
+		if (!(attributes instanceof ServletRequestAttributes) || served < 1 || start + served >= totalCount) {
 			return page;
 		}
 		RequestContext context = new RequestContext();
 		context.setRequest(((ServletRequestAttributes) attributes).getRequest());
 		// A context of the page's last row alone, as the REST module refuses a limit above its absolute cap.
-		context.setStartIndex(startIndex + served - 1);
+		context.setStartIndex(start + served - 1);
 		context.setLimit(1);
 		return page.add("links", Collections.singletonList(context.getNextLink()));
 	}
