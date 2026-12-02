@@ -58,7 +58,8 @@ public class ReadsController extends ActCoreRestController {
 	 * @param startIndex the first row to give, from 0; null for 0
 	 * @param limit the most rows to give, capped at {@link ActCoreConstants#LOG_MAX_LIMIT}; null or
 	 *            below 1 for {@link ActCoreConstants#LOG_DEFAULT_LIMIT}
-	 * @return the rows as {@code results}, with {@code totalCount} and the days read
+	 * @return the rows as {@code results}, with {@code totalCount}, the days read, and while rows
+	 *         remain a {@code next} link in {@code links}
 	 * @throws org.openmrs.api.APIAuthenticationException when the user lacks
 	 *             {@link ActCoreConstants#AUDITLOGWEB_VIEW_READ_AUDIT_LOGS}
 	 * @throws IllegalRequestException when a date is not a date, or the start is after the end
@@ -100,8 +101,10 @@ public class ReadsController extends ActCoreRestController {
 			        .add("sessionId", row.getSessionId()).add("ip", row.getIp()).add("userAgent", row.getUserAgent())
 			        .add("sameClinicAsUser", row.getSameClinicAsUser()));
 		}
-		return new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
-		        .add("from", filter.getFrom().toString())
-		        .add("to", filter.getTo() == null ? null : filter.getTo().toString());
+		return withNextLink(
+		    new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
+		            .add("from", filter.getFrom().toString())
+		            .add("to", filter.getTo() == null ? null : filter.getTo().toString()),
+		    filter.getStartIndex(), results.size(), page.getTotalCount());
 	}
 }

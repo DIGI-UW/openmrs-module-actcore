@@ -146,12 +146,13 @@ public class DownloadController extends ActCoreRestController {
 	 * @param startIndex the first download to give, from 0; null for 0
 	 * @param limit the most downloads to give, capped at {@value ActCoreConstants#DOWNLOAD_MAX_LIMIT};
 	 *            null or below 1 for {@value ActCoreConstants#DOWNLOAD_DEFAULT_LIMIT}
-	 * @return the downloads as {@code results}, with {@code totalCount} and the days read; empty when
-	 *         no user has the username or no form has the uuid. Each download gives its {@code date},
-	 *         {@code user}, {@code form}, {@code list} and {@code detail}; {@code identifiers}, the
-	 *         value of the identifiers filter that matches it; and {@code unreadable}, true when its
-	 *         recorded detail cannot be read as a JSON object of the shape every download records,
-	 *         which leaves {@code detail} and {@code list} null and {@code identifiers} {@code "with"}
+	 * @return the downloads as {@code results}, with {@code totalCount}, the days read, and while
+	 *         downloads remain a {@code next} link in {@code links}; empty when no user has the
+	 *         username or no form has the uuid. Each download gives its {@code date}, {@code user},
+	 *         {@code form}, {@code list} and {@code detail}; {@code identifiers}, the value of the
+	 *         identifiers filter that matches it; and {@code unreadable}, true when its recorded detail
+	 *         cannot be read as a JSON object of the shape every download records, which leaves
+	 *         {@code detail} and {@code list} null and {@code identifiers} {@code "with"}
 	 * @throws APIAuthenticationException when the user lacks
 	 *             {@link ActCoreConstants#AUDITLOGWEB_VIEW_READ_AUDIT_LOGS}
 	 * @throws IllegalRequestException when a date or identifiers is not recognised, or the start is
@@ -189,9 +190,11 @@ public class DownloadController extends ActCoreRestController {
 			        .add("list", list == null ? null : list(list.toString())).add("detail", download.getDetail())
 			        .add("identifiers", download.getIdentifiers()).add("unreadable", download.isUnreadable()));
 		}
-		return new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
-		        .add("from", filter.getFrom().toString())
-		        .add("to", filter.getTo() == null ? null : filter.getTo().toString());
+		return withNextLink(
+		    new SimpleObject().add("results", results).add("totalCount", page.getTotalCount())
+		            .add("from", filter.getFrom().toString())
+		            .add("to", filter.getTo() == null ? null : filter.getTo().toString()),
+		    filter.getStartIndex(), results.size(), page.getTotalCount());
 	}
 	
 	/**

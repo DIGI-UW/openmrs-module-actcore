@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.openmrs.Person;
@@ -34,10 +35,14 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.api.impl.AuditTables;
 import org.openmrs.module.webservices.rest.SimpleObject;
+import org.openmrs.module.webservices.rest.web.Hyperlink;
 import org.openmrs.module.webservices.rest.web.response.IllegalRequestException;
 import org.openmrs.module.webservices.rest.web.response.ObjectNotFoundException;
 import org.openmrs.web.test.BaseModuleWebContextSensitiveTest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /** The endpoints' privileges and shapes; the grouping and folding are the api tests'. */
 public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
@@ -59,6 +64,11 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 		sql("insert into read_audit_log (id, entity_name, read_success, username, user_uuid, event_time, session_id, uuid)"
 		        + " values (1, 'Patient', true, 'admin', 'admin-uuid', '" + Timestamp.valueOf(LocalDate.now().atTime(7, 41))
 		        + "', '" + SESSION_ID + "', '" + UUID.randomUUID() + "')");
+	}
+	
+	@After
+	public void tearDown() {
+		RequestContextHolder.resetRequestAttributes();
 	}
 	
 	@Test
@@ -192,6 +202,126 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 		
 		assertEquals(Integer.valueOf(1), page.get("totalCount"));
 		assertEquals(Integer.valueOf(50001), ((SimpleObject) ((List<?>) page.get("results")).get(0)).get("count"));
+	}
+	
+	@Test
+	public void linksEachPageOfTheActivityToTheNextUntilTheLastAsTheRestModuleDoes() {
+		revisions(11, 12);
+		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
+		
+		SimpleObject first = activityPage(0);
+		SimpleObject second = activityPage(1);
+		SimpleObject last = activityPage(2);
+		
+		assertEquals(Integer.valueOf(3), first.get("totalCount"));
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/activity?username=admin&limit=1&startIndex=1",
+		    next(first));
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/activity?username=admin&limit=1&startIndex=2",
+		    next(second));
+		assertNull(last.get("links"));
+	}
+	
+	@Test
+	public void givesNoLinksOutsideARequest() {
+		revisions(11, 12);
+		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
+		
+		SimpleObject page = activity.getActivity("admin", null, null, null, null, null, 0, 1);
+		
+		assertEquals(Integer.valueOf(3), page.get("totalCount"));
+		assertNull(page.get("links"));
+	}
+	
+	@Test
+	public void linksAPageCutToTheLogCapToTheRowAfterItsLastEvenAboveTheRestModulesAbsoluteLimit() {
+		revisions(11, 110);
+		Context.getAdministrationService().setGlobalProperty("webservices.rest.maxResultsAbsolute", "50");
+		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
+		request("/openmrs/ws/rest/v1/actcore/activity", "limit=500");
+		
+		SimpleObject page = activity.getActivity(null, null, null, null, null, null, 0, 500);
+		
+		assertEquals(Integer.valueOf(101), page.get("totalCount"));
+		assertEquals(ActCoreConstants.LOG_MAX_LIMIT, ((List<?>) page.get("results")).size());
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/activity?limit=500&startIndex=100", next(page));
+	}
+	
+	@Test
+	public void linksAPageAskedToStartBelowZeroToTheRowAfterItsLast() {
+		revisions(11, 12);
+		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
+		request("/openmrs/ws/rest/v1/actcore/activity", "limit=1&startIndex=-5");
+		
+		SimpleObject page = activity.getActivity(null, null, null, null, null, null, -5, 1);
+		
+		assertEquals(1, ((List<?>) page.get("results")).size());
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/activity?limit=1&startIndex=1", next(page));
+	}
+	
+	@Test
+	public void linksAPageOfTheReadsCutToTheLogCapToTheRowAfterItsLast() {
+		for (int id = 2; id <= 101; id++) {
+			sql("insert into read_audit_log (id, entity_name, read_success, username, user_uuid, event_time, session_id,"
+			        + " uuid) values (" + id + ", 'Patient', true, 'user" + id + "', 'user" + id + "-uuid', '"
+			        + Timestamp.valueOf(LocalDate.now().atTime(7, 41)) + "', '" + SESSION_ID + "', '" + UUID.randomUUID()
+			        + "')");
+		}
+		signInAs("reader", ActCoreConstants.AUDITLOGWEB_VIEW_READ_AUDIT_LOGS);
+		request("/openmrs/ws/rest/v1/actcore/reads", "limit=500");
+		
+		SimpleObject page = reads.getReads(null, null, null, null, 0, 500);
+		
+		assertEquals(Integer.valueOf(101), page.get("totalCount"));
+		assertEquals(ActCoreConstants.LOG_MAX_LIMIT, ((List<?>) page.get("results")).size());
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/reads?limit=500&startIndex=100", next(page));
+	}
+	
+	@Test
+	public void linksAPageOfTheReadsToTheNext() {
+		sql("insert into read_audit_log (id, entity_name, read_success, username, user_uuid, event_time, session_id, uuid)"
+		        + " values (2, 'Patient', true, 'other', 'other-uuid', '" + Timestamp.valueOf(LocalDate.now().atTime(8, 0))
+		        + "', '" + SESSION_ID + "', '" + UUID.randomUUID() + "')");
+		signInAs("reader", ActCoreConstants.AUDITLOGWEB_VIEW_READ_AUDIT_LOGS);
+		request("/openmrs/ws/rest/v1/actcore/reads", "limit=1");
+		
+		SimpleObject page = reads.getReads(null, null, null, null, 0, 1);
+		
+		assertEquals(Integer.valueOf(2), page.get("totalCount"));
+		assertEquals("http://localhost/openmrs/ws/rest/v1/actcore/reads?limit=1&startIndex=1", next(page));
+	}
+	
+	/** Adds an encounter's creation at each revision from the first to the last given. */
+	private static void revisions(int first, int last) {
+		for (int rev = first; rev <= last; rev++) {
+			sql("insert into revision_entity (id, timestamp, changedBy, changedOn) values (" + rev
+			        + ", 0, 1, '2026-10-21 10:52:14')");
+			sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, encounter_datetime, form_id,"
+			        + " patient_id) values (" + rev + ", " + rev + ", 0, 'enc" + rev
+			        + "', false, '2026-10-21 10:52:00', 1, 7)");
+		}
+	}
+	
+	private SimpleObject activityPage(int startIndex) {
+		request("/openmrs/ws/rest/v1/actcore/activity", "username=admin&limit=1&startIndex=" + startIndex);
+		return activity.getActivity("admin", null, null, null, null, null, startIndex, 1);
+	}
+	
+	private static void request(String uri, String query) {
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", uri);
+		request.setQueryString(query);
+		for (String pair : query.split("&")) {
+			String[] parts = pair.split("=", 2);
+			request.addParameter(parts[0], parts[1]);
+		}
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+	}
+	
+	private static String next(SimpleObject page) {
+		List<?> links = (List<?>) page.get("links");
+		assertEquals(1, links.size());
+		Hyperlink link = (Hyperlink) links.get(0);
+		assertEquals("next", link.getRel());
+		return link.getUri();
 	}
 	
 	private static void sql(String statement) {

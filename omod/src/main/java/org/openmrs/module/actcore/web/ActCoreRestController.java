@@ -31,6 +31,7 @@ import org.openmrs.api.context.ContextAuthenticationException;
 import org.openmrs.module.actcore.model.LogUser;
 import org.openmrs.module.actcore.utils.ProxyPrivileges;
 import org.openmrs.module.webservices.rest.SimpleObject;
+import org.openmrs.module.webservices.rest.web.RequestContext;
 import org.openmrs.module.webservices.rest.web.response.ConversionException;
 import org.openmrs.module.webservices.rest.web.response.IllegalRequestException;
 import org.openmrs.module.webservices.rest.web.response.ObjectNotFoundException;
@@ -51,6 +52,9 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.method.support.ModelAndViewContainer;
@@ -471,5 +475,37 @@ public abstract class ActCoreRestController extends BaseRestController {
 		return who == null ? null
 		        : new SimpleObject().add("uuid", who.getUuid()).add("username", who.getUsername())
 		                .add("display", who.getDisplay()).add("role", who.getRole());
+	}
+	
+	/**
+	 * Adds a {@code next} link in {@code links} to a page of a log while rows remain after it, as the
+	 * REST module's paged resources do, so a client can follow the links to read every page.
+	 * <p>
+	 * No {@code prev} link is given: nothing reads one, as {@code openmrsFetchAll} follows {@code next}
+	 * only, and a correct one would need each service's capped page size.
+	 * <p>
+	 * The link repeats the request being served with {@code startIndex} moved to the row after the last
+	 * one the page gave, which stays right when the service gave fewer rows than the limit asked for. A
+	 * start below 0 is taken as 0, as the services do. Outside a request, such as a direct call, the
+	 * page is returned without links.
+	 *
+	 * @param page the page, holding {@code results}
+	 * @param startIndex the start the request asked for, from 0
+	 * @param served how many rows the page holds
+	 * @param totalCount how many rows match in all
+	 * @return the same page, with {@code links} when another page follows
+	 */
+	static SimpleObject withNextLink(SimpleObject page, int startIndex, int served, long totalCount) {
+		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+		int start = Math.max(startIndex, 0);
+		if (!(attributes instanceof ServletRequestAttributes) || served < 1 || start + served >= totalCount) {
+			return page;
+		}
+		RequestContext context = new RequestContext();
+		context.setRequest(((ServletRequestAttributes) attributes).getRequest());
+		// A context of the page's last row alone, as the REST module refuses a limit above its absolute cap.
+		context.setStartIndex(start + served - 1);
+		context.setLimit(1);
+		return page.add("links", Collections.singletonList(context.getNextLink()));
 	}
 }
