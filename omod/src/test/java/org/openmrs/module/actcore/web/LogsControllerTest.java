@@ -229,11 +229,18 @@ public class LogsControllerTest extends BaseModuleWebContextSensitiveTest {
 	
 	@Test
 	public void givesNoLinksOutsideARequest() {
+		for (int rev = 11; rev <= 12; rev++) {
+			sql("insert into revision_entity (id, timestamp, changedBy, changedOn) values (" + rev
+			        + ", 0, 1, '2026-10-21 10:52:14')");
+			sql("insert into encounter_AUD (encounter_id, REV, REVTYPE, uuid, voided, encounter_datetime, form_id,"
+			        + " patient_id) values (" + rev + ", " + rev + ", 0, 'enc" + rev
+			        + "', false, '2026-10-21 10:52:00', 1, 7)");
+		}
 		signInAs("auditor", ActCoreConstants.AUDITLOGWEB_VIEW_AUDIT_LOGS);
 		
-		SimpleObject page = activity.getActivity("admin", null, null, null, null, null, 0, 0);
+		SimpleObject page = activity.getActivity("admin", null, null, null, null, null, 0, 1);
 		
-		assertEquals(Integer.valueOf(1), page.get("totalCount"));
+		assertEquals(Integer.valueOf(3), page.get("totalCount"));
 		assertNull(page.get("links"));
 	}
 	
