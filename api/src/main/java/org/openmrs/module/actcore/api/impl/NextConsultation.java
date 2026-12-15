@@ -13,12 +13,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.openmrs.Concept;
 import org.openmrs.Encounter;
+import org.openmrs.EncounterType;
 import org.openmrs.Obs;
 import org.openmrs.Patient;
 import org.openmrs.PatientProgram;
@@ -31,8 +30,9 @@ import org.openmrs.util.PrivilegeConstants;
 /**
  * Works out the date a patient's next cardiology review is due, as the registry report's
  * next_consultation_date and the RHD cardiology follow-up due flag work it out. The date is the
- * latest Next Consultation Time Amount, counted from its encounter's date in the Time Period
- * recorded on the same encounter.
+ * Next Consultation Time Amount on the patient's latest consultation, counted from that encounter's
+ * date in the Time Period recorded on the same encounter. A latest consultation that leaves them
+ * blank dates no review: an earlier consultation's answer is not reused (AR-253).
  */
 final class NextConsultation {
 	
@@ -44,64 +44,89 @@ final class NextConsultation {
 	
 	private static final String YEARS = "1734AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 	
-	private static final List<String> READS = Arrays.asList(PrivilegeConstants.GET_CONCEPTS, PrivilegeConstants.GET_PROGRAMS,
-	    PrivilegeConstants.GET_PATIENT_PROGRAMS);
+	private static final List<String> READS = Arrays.asList(PrivilegeConstants.GET_CONCEPTS,
+	    PrivilegeConstants.GET_ENCOUNTER_TYPES, PrivilegeConstants.GET_PROGRAMS, PrivilegeConstants.GET_PATIENT_PROGRAMS);
 	
 	private NextConsultation() {
 	}
 	
 	/**
-	 * Gets the date the patient's next cardiology review is due. The caller must hold Get Observations
-	 * for a patient whose review date is read, while the configuration and the patient's enrolment are
-	 * read with proxy privileges.
+	 * Gets the date the patient's next cardiology review is due. The caller must hold Get Encounters
+	 * and Get Observations for a patient whose review date is read, while the configuration and the
+	 * patient's enrolment are read with proxy privileges.
 	 *
 	 * @param patient the patient
-	 * @return the due date. It is null when the amount and period concepts are not configured, when the
-	 *         patient is not enrolled in the registry now, when the patient has died, when no review
-	 *         date is recorded, and when the recorded period is not days, weeks, months or years.
-	 * @throws org.openmrs.api.APIAuthenticationException when the caller lacks Get Observations, the
-	 *             amount and period concepts are configured, and the patient is alive and enrolled in
-	 *             the registry
+	 * @return the due date. It is null when the amount and period concepts or the consultation
+	 *         encounter type are not configured, when the patient is not enrolled in the registry now,
+	 *         when the patient has died, when the patient has no consultation, when the latest
+	 *         consultation records no amount or no period, and when the recorded period is not days,
+	 *         weeks, months or years.
+	 * @throws org.openmrs.api.APIAuthenticationException when the caller lacks Get Encounters or Get
+	 *             Observations, the concepts and the type are configured, and the patient is alive and
+	 *             enrolled in the registry
 	 */
 	public static LocalDate of(Patient patient) {
 		Concept amount;
 		Concept period;
+		EncounterType type;
 		boolean enrolled;
 		proxyReads(true);
 		try {
 			amount = concept(ActCoreConstants.GP_CONSULTATION_NEXT_AMOUNT_CONCEPT);
 			period = concept(ActCoreConstants.GP_CONSULTATION_NEXT_PERIOD_CONCEPT);
+			type = encounterType(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE);
 			enrolled = onRegistry(patient);
 		}
 		finally {
 			proxyReads(false);
 		}
 		// The RHD cardiology follow-up due flag leaves out the dead too (p.dead = 0).
-		if (amount == null || period == null || !enrolled || Boolean.TRUE.equals(patient.getDead())) {
+		if (amount == null || period == null || type == null || !enrolled || Boolean.TRUE.equals(patient.getDead())) {
 			return null;
 		}
 		
-		List<Obs> answers = Context.getObsService().getObservations(Collections.<Person> singletonList(patient), null,
-		    Arrays.asList(amount, period), null, null, null, null, null, null, null, null, false);
-		// Only an amount whose encounter also records a period counts, as the report's join requires.
-		Map<Encounter, Concept> periods = new HashMap<Encounter, Concept>();
-		for (Obs obs : answers) {
-			if (obs.getConcept().equals(period) && obs.getEncounter() != null && obs.getValueCoded() != null) {
-				periods.put(obs.getEncounter(), obs.getValueCoded());
-			}
-		}
-		Obs latest = null;
-		for (Obs obs : answers) {
-			Encounter encounter = obs.getEncounter();
-			if (obs.getConcept().equals(amount) && encounter != null && !encounter.getVoided()
-			        && periods.containsKey(encounter) && (latest == null || later(obs, latest))) {
-				latest = obs;
-			}
-		}
-		if (latest == null || latest.getValueNumeric() == null) {
+		Encounter latest = latestConsultation(patient, type);
+		if (latest == null) {
 			return null;
 		}
-		return after(latest.getEncounter(), Math.round(latest.getValueNumeric()), periods.get(latest.getEncounter()));
+		List<Obs> answers = Context.getObsService().getObservations(Collections.<Person> singletonList(patient),
+		    Collections.singletonList(latest), Arrays.asList(amount, period), null, null, null, null, null, null, null, null,
+		    false);
+		// Only an amount whose encounter also records a period counts, as the report's join requires.
+		Obs value = null;
+		Concept unit = null;
+		for (Obs obs : answers) {
+			if (obs.getConcept().equals(amount) && obs.getValueNumeric() != null
+			        && (value == null || obs.getObsId() > value.getObsId())) {
+				value = obs;
+			} else if (obs.getConcept().equals(period) && obs.getValueCoded() != null && unit == null) {
+				unit = obs.getValueCoded();
+			}
+		}
+		if (value == null || unit == null) {
+			return null;
+		}
+		return after(latest, Math.round(value.getValueNumeric()), unit);
+	}
+	
+	/**
+	 * Gets the patient's latest consultation: the last by its encounter's date, and then the last
+	 * saved, as the report orders them. Null for a patient with no consultation.
+	 */
+	private static Encounter latestConsultation(Patient patient, EncounterType type) {
+		Encounter latest = null;
+		for (Encounter encounter : Context.getEncounterService().getEncounters(patient, null, null, null, null,
+		    Collections.singleton(type), null, null, null, false)) {
+			if (latest == null || later(encounter, latest)) {
+				latest = encounter;
+			}
+		}
+		return latest;
+	}
+	
+	private static boolean later(Encounter a, Encounter b) {
+		int byDate = a.getEncounterDatetime().compareTo(b.getEncounterDatetime());
+		return byDate != 0 ? byDate > 0 : a.getEncounterId() > b.getEncounterId();
 	}
 	
 	private static LocalDate after(Encounter encounter, long amount, Concept period) {
@@ -122,15 +147,6 @@ final class NextConsultation {
 		return null;
 	}
 	
-	/**
-	 * Tells whether observation a comes after observation b, ordering them by their encounters' dates
-	 * and then by which was saved last, as the report orders them.
-	 */
-	private static boolean later(Obs a, Obs b) {
-		int byDate = a.getEncounter().getEncounterDatetime().compareTo(b.getEncounter().getEncounterDatetime());
-		return byDate != 0 ? byDate > 0 : a.getObsId() > b.getObsId();
-	}
-	
 	private static boolean onRegistry(Patient patient) {
 		String uuid = Context.getAdministrationService().getGlobalProperty(ActCoreConstants.GP_REGISTRY_PROGRAM);
 		Program program = uuid == null ? null : Context.getProgramWorkflowService().getProgramByUuid(uuid.trim());
@@ -149,6 +165,12 @@ final class NextConsultation {
 	private static Concept concept(String property) {
 		String uuid = Context.getAdministrationService().getGlobalProperty(property);
 		return uuid == null ? null : Context.getConceptService().getConceptByUuid(uuid.trim());
+	}
+	
+	private static EncounterType encounterType(String property) {
+		String uuid = Context.getAdministrationService().getGlobalProperty(property);
+		return uuid == null || uuid.trim().isEmpty() ? null
+		        : Context.getEncounterService().getEncounterTypeByUuid(uuid.trim());
 	}
 	
 	private static void proxyReads(boolean add) {

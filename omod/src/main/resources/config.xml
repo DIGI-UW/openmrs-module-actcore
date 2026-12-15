@@ -455,7 +455,7 @@
     <property>actcore.consultation.nextAmountConcept</property>
     <defaultValue>ba4b8a87-2ce8-559e-9a30-45504a9b6c1f</defaultValue>
     <description>
-      The RHD Consultation Visit's Next Consultation Time Amount, whose latest value after its encounter's date, in the period below, dates the next cardiology visit on the patient banner.
+      The RHD Consultation Visit's Next Consultation Time Amount. Its value on the patient's latest consultation, counted from that encounter's date in the period below, dates the next cardiology visit on the patient banner; a latest consultation that leaves it blank dates none.
     </description>
   </globalProperty>
 
@@ -464,6 +464,14 @@
     <defaultValue>1732AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</defaultValue>
     <description>
       The Time Period of the next consultation, answered days, weeks, months or years on the same encounter as its amount.
+    </description>
+  </globalProperty>
+
+  <globalProperty>
+    <property>actcore.consultation.encounterType</property>
+    <defaultValue>c2503561-c00d-5460-8157-43d594472b4a</defaultValue>
+    <description>
+      The RHD Consultation Visit encounter type, whose latest encounter is the consultation the next cardiology visit is read from.
     </description>
   </globalProperty>
 
