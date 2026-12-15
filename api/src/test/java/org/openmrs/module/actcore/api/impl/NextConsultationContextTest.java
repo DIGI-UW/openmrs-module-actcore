@@ -34,6 +34,12 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 	
 	private static final LocalDate TODAY = LocalDate.now();
 	
+	/** The encounter type that stands for the RHD Consultation Visit in the standard test data. */
+	private static final int CONSULTATION = 1;
+	
+	/** Any other encounter type. */
+	private static final int OTHER = 2;
+	
 	private Concept amount;
 	
 	private Concept period;
@@ -58,6 +64,8 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 		years = concept("Years", "N/A", "1734AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
 		property(ActCoreConstants.GP_CONSULTATION_NEXT_AMOUNT_CONCEPT, amount.getUuid());
 		property(ActCoreConstants.GP_CONSULTATION_NEXT_PERIOD_CONCEPT, period.getUuid());
+		property(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE,
+		    Context.getEncounterService().getEncounterType(CONSULTATION).getUuid());
 		registry = Context.getProgramWorkflowService().getProgram(1);
 		property(ActCoreConstants.GP_REGISTRY_PROGRAM, registry.getUuid());
 		enrol(7, null);
@@ -84,12 +92,47 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 	}
 	
 	@Test
-	public void of_shouldTakeTheLatestConsultationThatRecordsAPeriod() {
+	public void of_shouldBeNullWhenTheLatestConsultationRecordsNoReviewDate() {
+		// AR-253: an earlier consultation's review date is not reused.
+		review(encounter(7, 30), 6.0, weeks);
+		assertEquals(TODAY.minusDays(30).plusWeeks(6), next(7));
+		
+		encounter(7, 5);
+		
+		assertNull(next(7));
+	}
+	
+	@Test
+	public void of_shouldBeNullWhenTheLatestConsultationRecordsAnAmountWithoutAPeriod() {
 		review(encounter(7, 30), 6.0, weeks);
 		Encounter later = encounter(7, 5);
 		Context.getObsService().saveObs(answer(later, amount, 1.0), null);
 		
+		assertNull(next(7));
+	}
+	
+	@Test
+	public void of_shouldTakeTheLastSavedOfTwoConsultationsOnTheSameDay() {
+		review(encounter(7, 10), 6.0, weeks);
+		review(encounter(7, 10), 2.0, weeks);
+		
+		assertEquals(TODAY.minusDays(10).plusWeeks(2), next(7));
+	}
+	
+	@Test
+	public void of_shouldReadOnlyConsultations() {
+		review(encounter(7, 30), 6.0, weeks);
+		review(encounter(7, 5, OTHER), 1.0, days);
+		
 		assertEquals(TODAY.minusDays(30).plusWeeks(6), next(7));
+	}
+	
+	@Test
+	public void of_shouldBeNullWithoutAConsultationType() {
+		review(encounter(7, 10), 3.0, weeks);
+		property(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE, "");
+		
+		assertNull(next(7));
 	}
 	
 	@Test
@@ -148,10 +191,14 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 	}
 	
 	private static Encounter encounter(int patientId, int daysAgo) {
+		return encounter(patientId, daysAgo, CONSULTATION);
+	}
+	
+	private static Encounter encounter(int patientId, int daysAgo, int typeId) {
 		Encounter encounter = new Encounter();
 		Patient patient = Context.getPatientService().getPatient(patientId);
 		encounter.setPatient(patient);
-		encounter.setEncounterType(Context.getEncounterService().getEncounterType(1));
+		encounter.setEncounterType(Context.getEncounterService().getEncounterType(typeId));
 		encounter.setLocation(Context.getLocationService().getLocation(1));
 		encounter.setEncounterDatetime(at(daysAgo));
 		return Context.getEncounterService().saveEncounter(encounter);

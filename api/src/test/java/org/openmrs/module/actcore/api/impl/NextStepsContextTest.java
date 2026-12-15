@@ -1980,6 +1980,7 @@ public class NextStepsContextTest extends AdherenceContextTest {
 		Context.getConceptService().saveConcept(inMonths);
 		property(ActCoreConstants.GP_CONSULTATION_NEXT_AMOUNT_CONCEPT, amount.getUuid());
 		property(ActCoreConstants.GP_CONSULTATION_NEXT_PERIOD_CONCEPT, period.getUuid());
+		property(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE, consult.getUuid());
 		property(ActCoreConstants.GP_REGISTRY_PROGRAM, Context.getProgramWorkflowService().getProgram(1).getUuid());
 		PatientProgram enrolment = new PatientProgram();
 		enrolment.setPatient(patient);

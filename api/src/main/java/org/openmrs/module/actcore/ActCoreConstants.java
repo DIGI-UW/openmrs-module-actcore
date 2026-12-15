@@ -106,6 +106,8 @@ public final class ActCoreConstants {
 	
 	public static final String GP_CONSULTATION_NEXT_PERIOD_CONCEPT = "actcore.consultation.nextPeriodConcept";
 	
+	public static final String GP_CONSULTATION_ENCOUNTER_TYPE = "actcore.consultation.encounterType";
+	
 	public static final String GP_DOWNLOAD_IDENTIFYING_IDENTIFIER_TYPES = "actcore.download.identifyingIdentifierTypes";
 	
 	public static final String GP_DOWNLOAD_IDENTIFYING_ATTRIBUTE_TYPES = "actcore.download.identifyingAttributeTypes";
