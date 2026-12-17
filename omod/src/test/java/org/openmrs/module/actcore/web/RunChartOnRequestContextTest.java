@@ -15,11 +15,14 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.UUID;
 
+import org.h2.util.DateTimeUtils;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -72,19 +75,19 @@ public class RunChartOnRequestContextTest extends BaseModuleWebContextSensitiveT
 	private final List<String> createdPrivileges = new ArrayList<String>();
 	
 	/**
-	 * A report answering a row of every clinic for each point of the range asked for in 2026 up to 21
-	 * October, with the day of month as the active count.
+	 * A report answering a row of every clinic for each day of the year up to the end date asked for,
+	 * with the day of month as the active count.
 	 */
 	@Before
 	public void pointAtAReportOfEveryPoint() {
 		DaemonTokens.pass("actcore", new ActCoreActivator());
-		String day = "cast(dateadd('DAY', -x, date '2026-10-21') as date)";
+		String day = "cast(dateadd('DAY', -x, :endDate) as date)";
 		String select = "select " + day + " as point_date, null as clinic_uuid, 40 as total_registrants, day_of_month(" + day
 		        + ") as active_registrants, 3 as active_registrants_rhd, 2 as active_registrants_seen_last_7_months,"
 		        + " 3 as active_registrants_prescribed_prophylaxis, 2 as consultation_visit_total,"
 		        + " 1 as consultation_visits_with_echocardiogram_resulted, 0 as consultation_visits_with_intervention,"
 		        + " 1 as interventions_completed, 0 as active_registrants_on_bpg, null as bpg_patient_ids"
-		        + " from system_range(0, 293)";
+		        + " from system_range(0, 366)";
 		SqlDataSetDefinition sql = new SqlDataSetDefinition();
 		sql.addParameter(new Parameter("startDate", "From", java.util.Date.class));
 		sql.addParameter(new Parameter("endDate", "To", java.util.Date.class));
@@ -167,6 +170,28 @@ public class RunChartOnRequestContextTest extends BaseModuleWebContextSensitiveT
 		assertNull(unnamed.get("metric"));
 		assertNull(unnamed.get("points"));
 		assertEquals(3, points((SimpleObject) ((SimpleObject) unnamed.get("metrics")).get("total_registrants")).size());
+	}
+	
+	@Test
+	public void endsOnTheServersTodayAndSaysSoWhenTheRequestGivesNoEndDate() {
+		authenticateWith(ActCorePrivileges.DASHBOARD);
+		TimeZone zone = TimeZone.getDefault();
+		try {
+			for (String id : new String[] { "Pacific/Kiritimati", "Pacific/Pago_Pago" }) {
+				TimeZone.setDefault(TimeZone.getTimeZone(id));
+				DateTimeUtils.resetCalendar();
+				LocalDate today = LocalDate.now(ZoneId.of(id));
+				
+				SimpleObject response = controller.get("active_registrants", null, null, null, "month");
+				
+				assertEquals(id, today.toString(), response.get("endDate"));
+				assertEquals(id, today.minusYears(1).toString(), response.get("startDate"));
+			}
+		}
+		finally {
+			TimeZone.setDefault(zone);
+			DateTimeUtils.resetCalendar();
+		}
 	}
 	
 	@Test
