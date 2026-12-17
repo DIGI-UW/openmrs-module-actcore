@@ -14,11 +14,14 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.UUID;
 
 import org.apache.commons.lang3.StringUtils;
+import org.h2.util.DateTimeUtils;
 import org.junit.Before;
 import org.junit.Test;
 import org.openmrs.Privilege;
@@ -219,6 +222,32 @@ public class ScreeningCountControllerTest extends BaseModuleWebContextSensitiveT
 		    ((Number) controller.summary(new String[] { CLINIC_B }, "2026-09", "2026-09").get("screened")).intValue());
 		assertEquals(0, ((Number) controller.summary(null, "2026-10", "2026-12").get("screened")).intValue());
 		badRequest(() -> controller.summary(null, "2026-10", "2026-09"), "after");
+	}
+	
+	@Test
+	public void defaultsToTheLastMonthEndedOnTheServersCalendarAndSaysWhichMonthItIs() {
+		authenticateWith(null, ActCorePrivileges.DASHBOARD);
+		TimeZone zone = TimeZone.getDefault();
+		try {
+			for (String id : new String[] { "Pacific/Kiritimati", "Pacific/Pago_Pago" }) {
+				TimeZone.setDefault(TimeZone.getTimeZone(id));
+				DateTimeUtils.resetCalendar();
+				YearMonth current = YearMonth.now(ZoneId.of(id));
+				
+				SimpleObject summary = controller.summary(null, null, null);
+				SimpleObject month = controller.get(CLINIC_A, null);
+				
+				assertEquals(id, current.minusMonths(1).toString(), summary.get("endMonth"));
+				assertEquals(id, current.minusMonths(12).toString(), summary.get("startMonth"));
+				assertEquals(id, current.toString(), summary.get("currentMonth"));
+				assertEquals(id, current.minusMonths(1).toString(), month.get("month"));
+				assertEquals(id, current.toString(), month.get("currentMonth"));
+			}
+		}
+		finally {
+			TimeZone.setDefault(zone);
+			DateTimeUtils.resetCalendar();
+		}
 	}
 	
 	@SuppressWarnings("unchecked")
