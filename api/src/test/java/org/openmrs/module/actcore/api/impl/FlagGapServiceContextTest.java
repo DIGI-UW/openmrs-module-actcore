@@ -33,8 +33,11 @@ import org.apache.logging.log4j.core.config.Property;
 import org.junit.Before;
 import org.junit.Test;
 import org.openmrs.CohortMembership;
+import org.openmrs.Concept;
+import org.openmrs.ConceptName;
 import org.openmrs.Encounter;
 import org.openmrs.EncounterType;
+import org.openmrs.Obs;
 import org.openmrs.Patient;
 import org.openmrs.Person;
 import org.openmrs.PersonName;
@@ -44,6 +47,7 @@ import org.openmrs.User;
 import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.UserService;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.actcore.api.FlagGapService;
 import org.openmrs.module.actcore.model.FlagGap;
 import org.openmrs.module.patientflags.Flag;
@@ -136,6 +140,26 @@ public class FlagGapServiceContextTest extends BaseModuleContextSensitiveTest {
 		Context.getEncounterService().saveEncounter(three);
 		
 		assertEquals(Arrays.asList(ENCOUNTER_4, ENCOUNTER_5, ENCOUNTER_3), encounterUuids(lookup.getGaps(patient(), flag)));
+	}
+	
+	@Test
+	public void sortsTheGapsByTheDateTheFormRecordsBeforeTheDayItWasSaved() {
+		// AR-272: encounter 4 was saved first but records a consultation on a later day.
+		configure("select e.patient_id, e.uuid, '" + WEIGHT + "' from encounter e where e.encounter_id in (3, 4, 5)");
+		Encounter four = Context.getEncounterService().getEncounterByUuid(ENCOUNTER_4);
+		dated(four, new GregorianCalendar(2010, Calendar.JANUARY, 1).getTime());
+		
+		assertEquals(Arrays.asList(ENCOUNTER_3, ENCOUNTER_5, ENCOUNTER_4), encounterUuids(lookup.getGaps(patient(), flag)));
+	}
+	
+	@Test
+	public void sortsTheGapsByTheDayTheyWereSavedWhenNoDateQuestionIsSet() {
+		configure("select e.patient_id, e.uuid, '" + WEIGHT + "' from encounter e where e.encounter_id in (3, 4, 5)");
+		Encounter four = Context.getEncounterService().getEncounterByUuid(ENCOUNTER_4);
+		dated(four, new GregorianCalendar(2010, Calendar.JANUARY, 1).getTime());
+		Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT, "");
+		
+		assertEquals(Arrays.asList(ENCOUNTER_3, ENCOUNTER_4, ENCOUNTER_5), encounterUuids(lookup.getGaps(patient(), flag)));
 	}
 	
 	@Test
@@ -427,6 +451,21 @@ public class FlagGapServiceContextTest extends BaseModuleContextSensitiveTest {
 		List<String> uuids = encounterUuids(gaps);
 		assertEquals(1, uuids.size());
 		return uuids.get(0);
+	}
+	
+	/** Answers the encounter's Date of Consultation Visit, a question the date properties name. */
+	private void dated(Encounter encounter, java.util.Date day) {
+		Concept question = new Concept();
+		question.addName(new ConceptName("Date of consultation visit " + System.nanoTime(), Context.getLocale()));
+		question.setDatatype(Context.getConceptService().getConceptDatatypeByName("Datetime"));
+		question.setConceptClass(Context.getConceptService().getConceptClass(1));
+		Context.getConceptService().saveConcept(question);
+		Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT,
+		    question.getUuid());
+		Obs date = new Obs(encounter.getPatient(), question, encounter.getEncounterDatetime(), encounter.getLocation());
+		date.setEncounter(encounter);
+		date.setValueDatetime(day);
+		Context.getObsService().saveObs(date, null);
 	}
 	
 	private List<String> encounterUuids(List<FlagGap> gaps) {

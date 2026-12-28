@@ -452,6 +452,38 @@
   </globalProperty>
 
   <globalProperty>
+    <property>actcore.inr.dateTestedConcept</property>
+    <defaultValue>be9041b1-3948-5de0-a8b1-974e84b95715</defaultValue>
+    <description>
+      The INR form's Date Tested, in each result of its repeating group. An INR form counts from its latest Date Tested, so a result entered later keeps its own date; the latest form's Next INR Date dates the INR review step. Leave empty to count each form from when it was saved.
+    </description>
+  </globalProperty>
+
+  <globalProperty>
+    <property>actcore.procedure.dateConcept</property>
+    <defaultValue>6cbb5176-144a-576b-9b3d-c9e9d6bc5f5a</defaultValue>
+    <description>
+      The interventions form's Date of Procedure, which dates the form rather than when it was saved. Leave empty to date the form by when it was saved.
+    </description>
+  </globalProperty>
+
+  <globalProperty>
+    <property>actcore.admission.dateConcept</property>
+    <defaultValue>c437c2be-0520-5920-9bd7-26104bc229a4</defaultValue>
+    <description>
+      The hospitalization form's Date Admitted, which dates the form rather than when it was saved. Leave empty to date the form by when it was saved.
+    </description>
+  </globalProperty>
+
+  <globalProperty>
+    <property>actcore.service.dateConcept</property>
+    <defaultValue>f287af86-af54-5c49-b716-9737c4f022b1</defaultValue>
+    <description>
+      The pregnancy form's Date of Service, which dates the form rather than when it was saved. Leave empty to date the form by when it was saved.
+    </description>
+  </globalProperty>
+
+  <globalProperty>
     <property>actcore.consultation.nextAmountConcept</property>
     <defaultValue>ba4b8a87-2ce8-559e-9a30-45504a9b6c1f</defaultValue>
     <description>
