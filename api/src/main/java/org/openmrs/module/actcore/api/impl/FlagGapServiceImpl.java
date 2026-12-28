@@ -9,10 +9,12 @@
  */
 package org.openmrs.module.actcore.api.impl;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,6 +30,7 @@ import org.openmrs.module.patientflags.Flag;
 import org.openmrs.module.patientflags.PatientFlagsConstants;
 import org.openmrs.module.patientflags.api.FlagService;
 import org.openmrs.module.patientflags.evaluator.SQLFlagEvaluator;
+import org.openmrs.util.PrivilegeConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +41,6 @@ public class FlagGapServiceImpl extends BaseOpenmrsService implements FlagGapSer
 	private static final Pattern PATIENT_COLUMN = Pattern.compile("(\\w+\\.patient_id)");
 	
 	private static final Logger log = LoggerFactory.getLogger(FlagGapServiceImpl.class);
-	
-	private static final Comparator<FlagGap> BY_ENCOUNTER_DATE = Comparator
-	        .comparing(gap -> gap.getEncounter().getEncounterDatetime());
 	
 	private FlagGapDAO dao;
 	
@@ -117,7 +117,37 @@ public class FlagGapServiceImpl extends BaseOpenmrsService implements FlagGapSer
 			}
 			gaps.add(new FlagGap(encounter, question));
 		}
-		Collections.sort(gaps, BY_ENCOUNTER_DATE);
+		// By the day each form records, such as its Date of Consultation Visit, else the day it was saved
+		// (AR-272).
+		List<Encounter> encounters = new ArrayList<Encounter>();
+		for (FlagGap gap : gaps) {
+			if (!encounters.contains(gap.getEncounter())) {
+				encounters.add(gap.getEncounter());
+			}
+		}
+		Map<Encounter, LocalDate> days;
+		try {
+			Context.addProxyPrivilege(PrivilegeConstants.GET_OBS);
+			Context.addProxyPrivilege(PrivilegeConstants.GET_CONCEPTS);
+			days = EncounterDay.recorded(patient, encounters);
+		}
+		finally {
+			Context.removeProxyPrivilege(PrivilegeConstants.GET_OBS);
+			Context.removeProxyPrivilege(PrivilegeConstants.GET_CONCEPTS);
+		}
+		final Comparator<Encounter> byDay = EncounterDay.order(days);
+		List<FlagGap> dated = new ArrayList<FlagGap>();
+		for (FlagGap gap : gaps) {
+			dated.add(new FlagGap(gap.getEncounter(), gap.getQuestion(), days.get(gap.getEncounter())));
+		}
+		gaps = dated;
+		Collections.sort(gaps, new Comparator<FlagGap>() {
+			
+			@Override
+			public int compare(FlagGap a, FlagGap b) {
+				return byDay.compare(a.getEncounter(), b.getEncounter());
+			}
+		});
 		return gaps;
 	}
 }

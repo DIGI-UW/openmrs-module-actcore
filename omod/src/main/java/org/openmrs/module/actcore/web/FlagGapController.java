@@ -42,7 +42,9 @@ public class FlagGapController extends ActCoreRestController {
 	
 	/**
 	 * Gets the gaps behind the flag for the patient: each one's encounter uuid and date, its form, and
-	 * the question missing.
+	 * the question missing. A gap's encounterDatetime is when the form was saved, and its clinicianDate
+	 * the day the form records (yyyy-MM-dd), such as its Date of Consultation Visit, or null when it
+	 * records none (AR-273).
 	 *
 	 * @param patientUuid the patient's uuid
 	 * @param flagUuid the flag's uuid
@@ -78,6 +80,7 @@ public class FlagGapController extends ActCoreRestController {
 				results.add(new SimpleObject().add("encounter", encounter.getUuid())
 				        .add("encounterDatetime",
 				            ConversionUtil.convertToRepresentation(encounter.getEncounterDatetime(), Representation.REF))
+				        .add("clinicianDate", gap.getClinicianDate() == null ? null : gap.getClinicianDate().toString())
 				        .add("form", form(encounter))
 				        .add("concept", ConversionUtil.convertToRepresentation(gap.getQuestion(), Representation.REF)));
 			}

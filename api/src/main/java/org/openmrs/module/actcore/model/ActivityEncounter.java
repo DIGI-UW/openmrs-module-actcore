@@ -29,7 +29,10 @@ public class ActivityEncounter {
 	/** The name users see for the encounter's type. */
 	private String typeName;
 	
-	/** The encounter's date and time. */
+	/**
+	 * The encounter's date and time, which is when its form was saved, not the day the form records.
+	 * The name is kept for the REST field visitDate (AR-273).
+	 */
 	private Date visitDate;
 	
 	public String getUuid() {

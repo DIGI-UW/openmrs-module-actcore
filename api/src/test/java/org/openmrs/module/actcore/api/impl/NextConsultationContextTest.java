@@ -52,6 +52,8 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 	
 	private Concept years;
 	
+	private Concept visitDate;
+	
 	private Program registry;
 	
 	@Before
@@ -62,6 +64,8 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 		weeks = concept("Weeks", "N/A", "1073AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
 		months = concept("Months", "N/A", "1074AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
 		years = concept("Years", "N/A", "1734AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+		visitDate = concept("Date of consultation visit", "Datetime", null);
+		property(ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT, visitDate.getUuid());
 		property(ActCoreConstants.GP_CONSULTATION_NEXT_AMOUNT_CONCEPT, amount.getUuid());
 		property(ActCoreConstants.GP_CONSULTATION_NEXT_PERIOD_CONCEPT, period.getUuid());
 		property(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE,
@@ -74,6 +78,35 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 	@Test
 	public void of_shouldAddTheAmountInItsPeriodToTheConsultationsDate() {
 		review(encounter(7, 10), 3.0, weeks);
+		
+		assertEquals(TODAY.plusDays(11), next(7));
+	}
+	
+	@Test
+	public void of_shouldCountFromTheDateOfConsultationVisitNotTheDayTheFormWasSaved() {
+		// AR-271: a visit 15 days ago typed in 10 days ago is due 4 weeks after the visit.
+		Encounter late = encounter(7, 10);
+		Obs visited = answer(late, visitDate, null);
+		visited.setValueDatetime(at(15));
+		Context.getObsService().saveObs(visited, null);
+		review(late, 4.0, weeks);
+		
+		assertEquals(TODAY.minusDays(15).plusWeeks(4), next(7));
+	}
+	
+	@Test
+	public void of_shouldTakeTheLatestConsultationByItsDateOfConsultationVisitNotTheLastSaved() {
+		// AR-272: the visit 10 days ago was typed in then; a visit 30 days ago was typed in only 2 days ago.
+		Encounter recent = encounter(7, 10);
+		Obs recentDate = answer(recent, visitDate, null);
+		recentDate.setValueDatetime(at(10));
+		Context.getObsService().saveObs(recentDate, null);
+		review(recent, 3.0, weeks);
+		Encounter older = encounter(7, 2);
+		Obs olderDate = answer(older, visitDate, null);
+		olderDate.setValueDatetime(at(30));
+		Context.getObsService().saveObs(olderDate, null);
+		review(older, 1.0, weeks);
 		
 		assertEquals(TODAY.plusDays(11), next(7));
 	}

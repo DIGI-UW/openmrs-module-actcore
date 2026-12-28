@@ -9,6 +9,8 @@
  */
 package org.openmrs.module.actcore.model;
 
+import java.time.LocalDate;
+
 import org.openmrs.Concept;
 import org.openmrs.Encounter;
 
@@ -22,9 +24,20 @@ public class FlagGap {
 	
 	private final Concept question;
 	
+	private final LocalDate clinicianDate;
+	
 	public FlagGap(Encounter encounter, Concept question) {
+		this(encounter, question, null);
+	}
+	
+	/**
+	 * @param clinicianDate the day the encounter's form records, such as its Date of Consultation
+	 *            Visit, or null when it records none
+	 */
+	public FlagGap(Encounter encounter, Concept question, LocalDate clinicianDate) {
 		this.encounter = encounter;
 		this.question = question;
+		this.clinicianDate = clinicianDate;
 	}
 	
 	public Encounter getEncounter() {
@@ -33,5 +46,13 @@ public class FlagGap {
 	
 	public Concept getQuestion() {
 		return question;
+	}
+	
+	/**
+	 * Gets the day the encounter's form records, such as its Date of Consultation Visit, or null when
+	 * it records none and only the day it was saved dates it (AR-273).
+	 */
+	public LocalDate getClinicianDate() {
+		return clinicianDate;
 	}
 }

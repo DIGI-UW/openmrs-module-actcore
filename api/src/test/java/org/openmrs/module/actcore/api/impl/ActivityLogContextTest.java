@@ -328,11 +328,11 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		obs(908, MOVED, 0, false, date, "value_datetime", "'2026-10-22 00:00:00'");
 		obs(909, MOVED, 0, false, date, "value_datetime", "'2026-10-21 00:00:00'");
 		
-		assertEquals("1 field changed: Visit date",
+		assertEquals("1 field changed: Form saved",
 		    entry(log.getActivity(new ActivitySearchCriteria()), MOVED).getSummary());
 		List<ActivityField> fields = log.getActivityDetails(MOVED).getFields();
 		assertEquals(1, fields.size());
-		assertEquals("Visit date", fields.get(0).getName());
+		assertEquals("Form saved", fields.get(0).getName());
 	}
 	
 	@Test
@@ -505,7 +505,7 @@ public class ActivityLogContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals("Edited patient details", entry(page, 18).getAction());
 		assertEquals("1 field changed: Birth date", entry(page, 18).getSummary());
 		assertEquals("edited", entry(page, 19).getKind());
-		assertEquals("1 field changed: Visit date", entry(page, 19).getSummary());
+		assertEquals("1 field changed: Form saved", entry(page, 19).getSummary());
 		assertEquals(3, log.getActivity(filter("edited", null, null, null, null, null)).getTotalCount());
 	}
 	

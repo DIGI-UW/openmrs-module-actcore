@@ -73,6 +73,8 @@ public class NextStepsContextTest extends AdherenceContextTest {
 	
 	private Concept nextInrDate;
 	
+	private Concept dateTested;
+	
 	private Concept reasonStopped;
 	
 	private Flag notPrescribed;
@@ -107,10 +109,12 @@ public class NextStepsContextTest extends AdherenceContextTest {
 		tolerance = concept("Injection tolerance", "Coded");
 		anaphylaxis = concept("Anaphylaxis", "N/A");
 		nextInrDate = concept("Next INR date", "Datetime");
+		dateTested = concept("Date tested", "Datetime");
 		reasonStopped = concept("Reason stopped", "Coded");
 		property(ActCoreConstants.GP_NEXT_STEPS_ECHO_DATE_CONCEPT, echoDate.getUuid());
 		property(ActCoreConstants.GP_NEXT_STEPS_ANAPHYLAXIS_ANSWER, anaphylaxis.getUuid());
 		property(ActCoreConstants.GP_NEXT_STEPS_NEXT_INR_DATE_CONCEPT, nextInrDate.getUuid());
+		property(ActCoreConstants.GP_INR_DATE_TESTED_CONCEPT, dateTested.getUuid());
 		notPrescribed = flag("RHD prophylaxis not prescribed");
 		followUp = flag("RHD 30-day follow-up due");
 		inrDue = flag("RHD INR review due");
@@ -263,6 +267,36 @@ public class NextStepsContextTest extends AdherenceContextTest {
 		answered(encounterOf(bpg, 10), tolerance, anaphylaxis);
 		
 		assertHeldOnTheCardAndTheBanner(true);
+	}
+	
+	@Test
+	public void of_shouldHoldBpgAsTheBannerDoesWhenAConsultationDatedBeforeTheAnaphylaxisIsEnteredAfterIt() {
+		// AR-271: the anaphylaxis form was 10 days ago; the consultation, typed in 5 days ago, was 20 days
+		// ago.
+		lastGiven(36);
+		echoed(at(30));
+		answered(encounterOf(bpg, 10), tolerance, anaphylaxis);
+		dated(encounterOf(consult, 5), 20);
+		
+		assertHeldOnTheCardAndTheBanner(true);
+		assertEquals("Anaphylaxis reported after BPG: review before the next dose", step("consult").getReason());
+	}
+	
+	@Test
+	public void of_shouldLiftTheBpgHoldAsTheBannerDoesWhenAConsultationAfterTheAnaphylaxisWasEnteredBeforeIt() {
+		// AR-271: the consultation 5 days ago was typed in at once; the injection 10 days ago was typed in
+		// only today, so it was saved after the consultation that reviewed it.
+		lastGiven(36);
+		echoed(at(30));
+		dated(encounterOf(consult, 5), 5);
+		Encounter injection = encounterOf(bpg, 0);
+		given(injection, 10);
+		answered(injection, tolerance, anaphylaxis);
+		
+		assertFalse(refresh.getProphylaxisSummary(patient, TODAY).isBpgOnHold());
+		for (NextStep step : steps()) {
+			assertFalse(step.getKey() + " asks for a review", step.getReason().startsWith("Anaphylaxis reported"));
+		}
 	}
 	
 	@Test
@@ -1269,6 +1303,67 @@ public class NextStepsContextTest extends AdherenceContextTest {
 	}
 	
 	@Test
+	public void of_shouldGiveTheNextInrDateOfTheLatestTestNotOfTheLastSavedForm() {
+		// AR-272: the test 40 days ago was typed in then; a test 60 days ago was typed in only 2 days ago.
+		echoed(at(30));
+		flagged(inrDue);
+		inrTested(encounterOf(inr, 40), 40, 5);
+		inrTested(encounterOf(inr, 2), 60, 50);
+		
+		assertEquals("INR review overdue: was due 24-Sep-2026", step("inr").getReason());
+	}
+	
+	@Test
+	public void of_shouldGiveTheNextInrDateOfTheLatestOfTheFormsDatesTested() {
+		// AR-272: a form's results were tested 70 and 20 days ago; the other form's test 40 days ago was
+		// typed in after it.
+		echoed(at(30));
+		flagged(inrDue);
+		Encounter both = encounterOf(inr, 3);
+		inrTested(both, 70, 5);
+		Obs again = obs(both, dateTested);
+		again.setValueDatetime(at(20));
+		Context.getObsService().saveObs(again, null);
+		inrTested(encounterOf(inr, 1), 40, 50);
+		
+		assertEquals("INR review overdue: was due 24-Sep-2026", step("inr").getReason());
+	}
+	
+	@Test
+	public void of_shouldNotCountAConsultationDatedEarlierButSavedThisVisitAsEnteredThisVisit() {
+		// AR-272: a paper consultation from 20 days ago typed in today is not this visit's consultation.
+		echoed(at(30));
+		startVisit();
+		dated(inVisit(consult, 0), 20);
+		
+		assertEquals("", keys(steps()));
+	}
+	
+	@Test
+	public void of_shouldCountAConsultationDatedTodayAndSavedThisVisitAsEnteredThisVisit() {
+		echoed(at(30));
+		startVisit();
+		dated(inVisit(consult, 0), 0);
+		
+		assertEquals("consult", keys(steps()));
+		assertEquals("Entered this visit", step("consult").getReason());
+		assertTrue(step("consult").isDone());
+	}
+	
+	@Test
+	public void of_shouldNotCountAProcedureDatedEarlierButSavedThisVisitAsEnteredThisVisit() {
+		Concept procedureDate = concept("Date of procedure", "Datetime");
+		property(ActCoreConstants.GP_PROCEDURE_DATE_CONCEPT, procedureDate.getUuid());
+		echoed(at(30));
+		startVisit();
+		Obs date = obs(inVisit(procedures, 0), procedureDate);
+		date.setValueDatetime(at(20));
+		Context.getObsService().saveObs(date, null);
+		
+		assertEquals("", keys(steps()));
+	}
+	
+	@Test
 	public void of_shouldSkipTheFlagRulesForAUserWhoMayNotSeeFlags() {
 		echoed(at(30));
 		flagged(notPrescribed);
@@ -2070,6 +2165,16 @@ public class NextStepsContextTest extends AdherenceContextTest {
 		Obs date = obs(encounter, echoDate);
 		date.setValueDatetime(when);
 		Context.getObsService().saveObs(date, null);
+	}
+	
+	/** An INR form with a result tested ``testedDaysAgo`` and its Next INR Date ``dueDaysAgo``. */
+	private void inrTested(Encounter encounter, int testedDaysAgo, int dueDaysAgo) {
+		Obs tested = obs(encounter, dateTested);
+		tested.setValueDatetime(at(testedDaysAgo));
+		Context.getObsService().saveObs(tested, null);
+		Obs next = obs(encounter, nextInrDate);
+		next.setValueDatetime(at(dueDaysAgo));
+		Context.getObsService().saveObs(next, null);
 	}
 	
 	private void stoppedFor(Encounter encounter, Concept regimen, int startedDaysAgo, int stoppedDaysAgo, Concept reason) {

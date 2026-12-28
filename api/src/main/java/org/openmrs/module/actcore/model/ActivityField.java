@@ -15,7 +15,7 @@ package org.openmrs.module.actcore.model;
  */
 public class ActivityField {
 	
-	/** The field's name as a reader would read it, such as "Visit date". */
+	/** The field's name as a reader would read it, such as "Form saved". */
 	private final String name;
 	
 	/** The value before the save, or null when there was none. */

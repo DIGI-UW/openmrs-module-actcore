@@ -10,10 +10,12 @@
 package org.openmrs.module.actcore.api.impl;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.openmrs.Concept;
 import org.openmrs.Encounter;
@@ -30,9 +32,10 @@ import org.openmrs.util.PrivilegeConstants;
 /**
  * Works out the date a patient's next cardiology review is due, as the registry report's
  * next_consultation_date and the RHD cardiology follow-up due flag work it out. The date is the
- * Next Consultation Time Amount on the patient's latest consultation, counted from that encounter's
- * date in the Time Period recorded on the same encounter. A latest consultation that leaves them
- * blank dates no review: an earlier consultation's answer is not reused (AR-253).
+ * Next Consultation Time Amount on the patient's latest consultation, the latest by its Date of
+ * Consultation Visit (AR-272), counted from that date (else the day it was saved, AR-271) in the
+ * Time Period recorded on the same encounter. A latest consultation that leaves them blank dates no
+ * review: an earlier consultation's answer is not reused (AR-253).
  */
 final class NextConsultation {
 	
@@ -68,12 +71,14 @@ final class NextConsultation {
 	public static LocalDate of(Patient patient) {
 		Concept amount;
 		Concept period;
+		Concept visitDate;
 		EncounterType type;
 		boolean enrolled;
 		proxyReads(true);
 		try {
 			amount = concept(ActCoreConstants.GP_CONSULTATION_NEXT_AMOUNT_CONCEPT);
 			period = concept(ActCoreConstants.GP_CONSULTATION_NEXT_PERIOD_CONCEPT);
+			visitDate = concept(ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT);
 			type = encounterType(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE);
 			enrolled = onRegistry(patient);
 		}
@@ -85,18 +90,25 @@ final class NextConsultation {
 			return null;
 		}
 		
-		Encounter latest = latestConsultation(patient, type);
+		Encounter latest = latestConsultation(patient, type, visitDate);
 		if (latest == null) {
 			return null;
 		}
+		List<Concept> questions = new ArrayList<Concept>(Arrays.asList(amount, period));
+		if (visitDate != null) {
+			questions.add(visitDate);
+		}
 		List<Obs> answers = Context.getObsService().getObservations(Collections.<Person> singletonList(patient),
-		    Collections.singletonList(latest), Arrays.asList(amount, period), null, null, null, null, null, null, null, null,
-		    false);
+		    Collections.singletonList(latest), questions, null, null, null, null, null, null, null, null, false);
 		// Only an amount whose encounter also records a period counts, as the report's join requires.
 		Obs value = null;
 		Concept unit = null;
+		LocalDate seen = null;
 		for (Obs obs : answers) {
-			if (obs.getConcept().equals(amount) && obs.getValueNumeric() != null
+			if (visitDate != null && obs.getConcept().equals(visitDate) && obs.getValueDatetime() != null) {
+				LocalDate day = EncounterDay.day(obs.getValueDatetime());
+				seen = seen == null || day.isAfter(seen) ? day : seen;
+			} else if (obs.getConcept().equals(amount) && obs.getValueNumeric() != null
 			        && (value == null || obs.getObsId() > value.getObsId())) {
 				value = obs;
 			} else if (obs.getConcept().equals(period) && obs.getValueCoded() != null && unit == null) {
@@ -106,31 +118,40 @@ final class NextConsultation {
 		if (value == null || unit == null) {
 			return null;
 		}
-		return after(latest, Math.round(value.getValueNumeric()), unit);
+		return after(seen != null ? seen : EncounterDay.day(latest.getEncounterDatetime()),
+		    Math.round(value.getValueNumeric()), unit);
 	}
 	
 	/**
-	 * Gets the patient's latest consultation: the last by its encounter's date, and then the last
-	 * saved, as the report orders them. Null for a patient with no consultation.
+	 * Gets the patient's latest consultation: the last by its Date of Consultation Visit, else the day
+	 * it was saved, and then the last saved (AR-272). Null for a patient with no consultation.
 	 */
-	private static Encounter latestConsultation(Patient patient, EncounterType type) {
-		Encounter latest = null;
-		for (Encounter encounter : Context.getEncounterService().getEncounters(patient, null, null, null, null,
-		    Collections.singleton(type), null, null, null, false)) {
-			if (latest == null || later(encounter, latest)) {
-				latest = encounter;
+	private static Encounter latestConsultation(Patient patient, EncounterType type, Concept visitDate) {
+		List<Encounter> consultations = Context.getEncounterService().getEncounters(patient, null, null, null, null,
+		    Collections.singleton(type), null, null, null, false);
+		if (consultations.isEmpty()) {
+			return null;
+		}
+		Map<Encounter, LocalDate> days = new HashMap<Encounter, LocalDate>();
+		if (visitDate != null) {
+			Map<Encounter, List<Obs>> dates = new HashMap<Encounter, List<Obs>>();
+			for (Obs obs : Context.getObsService().getObservations(Collections.<Person> singletonList(patient),
+			    consultations, Collections.singletonList(visitDate), null, null, null, null, null, null, null, null,
+			    false)) {
+				if (!dates.containsKey(obs.getEncounter())) {
+					dates.put(obs.getEncounter(), new ArrayList<Obs>());
+				}
+				dates.get(obs.getEncounter()).add(obs);
+			}
+			for (Map.Entry<Encounter, List<Obs>> entry : dates.entrySet()) {
+				days.put(entry.getKey(),
+				    EncounterDay.of(entry.getKey(), entry.getValue(), Collections.singleton(visitDate.getUuid())));
 			}
 		}
-		return latest;
+		return Collections.max(consultations, EncounterDay.order(days));
 	}
 	
-	private static boolean later(Encounter a, Encounter b) {
-		int byDate = a.getEncounterDatetime().compareTo(b.getEncounterDatetime());
-		return byDate != 0 ? byDate > 0 : a.getEncounterId() > b.getEncounterId();
-	}
-	
-	private static LocalDate after(Encounter encounter, long amount, Concept period) {
-		LocalDate seen = encounter.getEncounterDatetime().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+	private static LocalDate after(LocalDate seen, long amount, Concept period) {
 		String unit = period.getUuid();
 		if (DAYS.equals(unit)) {
 			return seen.plusDays(amount);
