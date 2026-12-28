@@ -1011,7 +1011,7 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 		
 		SimpleObject result = controller.download(body);
 		
-		assertTrue(((List<?>) result.get("headers")).contains("RHD Echocardiogram 2: Form date"));
+		assertTrue(((List<?>) result.get("headers")).contains("RHD Echocardiogram 2: Form saved"));
 		assertEquals(1, ((List<?>) result.get("rows")).size());
 	}
 	
@@ -1067,7 +1067,8 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 		
 		SimpleObject result = controller.download(body);
 		
-		assertEquals(Arrays.asList("ACT ID", "Age", "Form date", "Location", "Mitral regurgitation"), result.get("headers"));
+		assertEquals(Arrays.asList("ACT ID", "Age", "Form saved", "Location", "Mitral regurgitation"),
+		    result.get("headers"));
 		assertEquals(Collections.singletonList("Given name"), result.get("withheld"));
 		String detail = logged().get(0).getDetail();
 		assertTrue(detail, detail.contains("\"withheld\":[\"Given name\"]"));
@@ -1077,7 +1078,7 @@ public class DownloadControllerTest extends BaseModuleWebContextSensitiveTest {
 		body.put("rowPerPatient", true);
 		result = controller.download(body);
 		
-		assertEquals(Arrays.asList("ACT ID", "Given name", "Age", "RHD Echocardiogram 1: Form date",
+		assertEquals(Arrays.asList("ACT ID", "Given name", "Age", "RHD Echocardiogram 1: Form saved",
 		    "RHD Echocardiogram 1: Location", "RHD Echocardiogram 1: Mitral regurgitation"), result.get("headers"));
 		assertEquals(Collections.emptyList(), result.get("withheld"));
 	}

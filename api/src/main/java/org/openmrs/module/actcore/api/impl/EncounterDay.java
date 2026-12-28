@@ -41,6 +41,9 @@ import org.openmrs.module.actcore.ActCoreConstants;
  */
 final class EncounterDay {
 	
+	/** How many encounters to read the dates of in one query. */
+	private static final int BATCH = 500;
+	
 	private EncounterDay() {
 	}
 	
@@ -87,7 +90,7 @@ final class EncounterDay {
 	 * encounters that answer one; the others are left out. The caller must hold Get Observations and
 	 * Get Concepts.
 	 *
-	 * @param patient the patient whose encounters they are
+	 * @param patient the patient whose encounters they are, or null for encounters of any patient
 	 * @param encounters the encounters
 	 */
 	static Map<Encounter, LocalDate> recorded(Patient patient, List<Encounter> encounters) {
@@ -102,12 +105,16 @@ final class EncounterDay {
 		if (questions.isEmpty() || encounters.isEmpty()) {
 			return days;
 		}
-		for (Obs obs : Context.getObsService().getObservations(Collections.<Person> singletonList(patient), encounters,
-		    questions, null, null, null, null, null, null, null, null, false)) {
-			if (obs.getValueDatetime() != null) {
-				LocalDate day = day(obs.getValueDatetime());
-				LocalDate dated = days.get(obs.getEncounter());
-				days.put(obs.getEncounter(), dated == null || day.isAfter(dated) ? day : dated);
+		List<Person> persons = patient == null ? null : Collections.<Person> singletonList(patient);
+		for (int i = 0; i < encounters.size(); i += BATCH) {
+			for (Obs obs : Context.getObsService().getObservations(persons,
+			    encounters.subList(i, Math.min(encounters.size(), i + BATCH)), questions, null, null, null, null, null, null,
+			    null, null, false)) {
+				if (obs.getValueDatetime() != null) {
+					LocalDate day = day(obs.getValueDatetime());
+					LocalDate dated = days.get(obs.getEncounter());
+					days.put(obs.getEncounter(), dated == null || day.isAfter(dated) ? day : dated);
+				}
 			}
 		}
 		return days;

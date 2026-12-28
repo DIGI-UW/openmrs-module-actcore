@@ -1110,12 +1110,13 @@ class ActivityLog {
 	/**
 	 * Turns a column's name into a label a reader would understand. Most columns are capitalised with
 	 * their underscores and any _id taken out, so "date_enrolled" reads "Date enrolled", while a few
-	 * have a label of their own, such as "Visit date" for "encounter_datetime".
+	 * have a label of their own, such as "Form saved" for "encounter_datetime", which is when the form
+	 * was saved rather than the day of the visit (AR-273).
 	 */
 	static String label(String column) {
 		switch (column) {
 			case "encounter_datetime":
-				return "Visit date";
+				return "Form saved";
 			case "birthdate":
 				return "Birth date";
 			case "birthdate_estimated":

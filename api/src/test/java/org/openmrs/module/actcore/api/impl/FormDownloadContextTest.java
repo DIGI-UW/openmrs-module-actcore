@@ -109,7 +109,8 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		
 		FormDownload.Table table = build(false, false, null, null);
 		
-		assertEquals(Arrays.asList("ACT ID", "Sex", "Age", "Form date", "Location", "Echo date", "MR", "EF"), table.headers);
+		assertEquals(Arrays.asList("ACT ID", "Sex", "Age", "Form saved", "Location", "Echo date", "MR", "EF"),
+		    table.headers);
 		assertEquals(1, table.rows.size());
 		List<String> row = table.rows.get(0);
 		assertEquals("6TS-4", row.get(0));
@@ -124,6 +125,27 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 	}
 	
 	@Test
+	public void build_shouldGiveTheAgeOnTheDayTheFormRecordsRatherThanTheDayItWasSaved() {
+		// AR-273: an echo on 14 Mar 2026, age 49, typed in on 1 Sep 2026, after the 25 Aug birthday.
+		property(ActCoreConstants.GP_NEXT_STEPS_ECHO_DATE_CONCEPT, echoDate.getUuid());
+		Encounter echo = encounter(7, -171);
+		answer(echo, echoDate, null, Timestamp.valueOf(DAY.atStartOfDay()), null);
+		
+		List<String> row = build(false, false, null, null).rows.get(0);
+		
+		assertEquals("49", row.get(2));
+		assertEquals("2026-09-01", row.get(3));
+	}
+	
+	@Test
+	public void build_shouldGiveTheAgeOnTheDayTheFormWasSavedWhenItRecordsNoDate() {
+		property(ActCoreConstants.GP_NEXT_STEPS_ECHO_DATE_CONCEPT, echoDate.getUuid());
+		encounter(7, -171);
+		
+		assertEquals("50", build(false, false, null, null).rows.get(0).get(2));
+	}
+	
+	@Test
 	public void build_shouldAddTheNamesBirthDateIdNumbersAndPhonesWhenIdentified() {
 		encounter(7, 0);
 		Patient patient = Context.getPatientService().getPatient(7);
@@ -131,7 +153,7 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		FormDownload.Table table = build(true, false, null, null);
 		
 		assertEquals(Arrays.asList("ACT ID", "Given name", "Family name", "Birth date", "National ID", "Primary Phone",
-		    "Sex", "Age", "Form date", "Location", "Echo date", "MR", "EF"), table.headers);
+		    "Sex", "Age", "Form saved", "Location", "Echo date", "MR", "EF"), table.headers);
 		List<String> row = table.rows.get(0);
 		assertEquals(Arrays.asList("6TS-4", patient.getGivenName(), patient.getFamilyName(), "1976-08-25", "CM123",
 		    "+256 700 000001"), row.subList(0, 6));
@@ -144,9 +166,9 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		FormDownload.Table table = new FormDownload().build(form, Arrays.asList(ejection), Arrays.asList("EF"), null, null,
 		    true, false, filters(null, null, null), Arrays.asList("sex"));
 		
-		assertEquals(Arrays.asList("ACT ID", "Sex", "Form date", "Location", "EF"), table.headers);
+		assertEquals(Arrays.asList("ACT ID", "Sex", "Form saved", "Location", "EF"), table.headers);
 		assertEquals(Arrays.asList("6TS-4", "F", DAY.toString()), table.rows.get(0).subList(0, 3));
-		assertEquals(Arrays.asList("ACT ID", "Form date", "Location", "EF"),
+		assertEquals(Arrays.asList("ACT ID", "Form saved", "Location", "EF"),
 		    new FormDownload().build(form, Arrays.asList(ejection), Arrays.asList("EF"), null, null, true, false,
 		        filters(null, null, null), Collections.<String> emptyList()).headers);
 	}
@@ -169,7 +191,7 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(Arrays.asList("6TS-4", patient.getGivenName(), "CM123", "+256 700 000001", patient.getAge().toString()),
 		    identified.rows.get(0).subList(0, 5));
 		assertTrue(identified.withheldPatient.isEmpty());
-		assertEquals(Arrays.asList("ACT ID", "Age", "Echo 1: Form date"), not.headers.subList(0, 3));
+		assertEquals(Arrays.asList("ACT ID", "Age", "Echo 1: Form saved"), not.headers.subList(0, 3));
 		assertEquals(Arrays.asList("givenName", "identifiers", "phones"), not.withheldPatient);
 		assertEquals(Arrays.asList("age"), not.patient);
 	}
@@ -335,8 +357,8 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		    Arrays.asList(choice(form, "Echo", ejection, "EF"), choice(consult, "Consultation", finding, "MR")), null, null,
 		    false, false, filters(null, null, null));
 		
-		assertEquals(Arrays.asList("ACT ID", "Sex", "Age", "Echo 1: Form date", "Echo 1: Location", "Echo 1: EF",
-		    "Echo 2: Form date", "Echo 2: Location", "Echo 2: EF", "Consultation 1: Form date", "Consultation 1: Location",
+		assertEquals(Arrays.asList("ACT ID", "Sex", "Age", "Echo 1: Form saved", "Echo 1: Location", "Echo 1: EF",
+		    "Echo 2: Form saved", "Echo 2: Location", "Echo 2: EF", "Consultation 1: Form saved", "Consultation 1: Location",
 		    "Consultation 1: MR"), table.headers);
 		assertEquals(2, table.rows.size());
 		List<String> seven = row(table, "6TS-4");
@@ -361,7 +383,7 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		
 		assertEquals(1, table.rows.size());
 		assertEquals("6TS-4", table.rows.get(0).get(0));
-		assertFalse(table.headers.contains("Echo 2: Form date"));
+		assertFalse(table.headers.contains("Echo 2: Form saved"));
 		assertEquals(DAY.minusDays(1).toString(), table.rows.get(0).get(3));
 	}
 	
@@ -386,8 +408,8 @@ public class FormDownloadContextTest extends BaseModuleContextSensitiveTest {
 		encounter(form, 7, 0);
 		List<FormDownloadChoice> choices = Arrays.asList(choice(form, "Echo", ejection, "EF"),
 		    choice(consult, "Consultation", finding, "MR"));
-		List<String> headers = Arrays.asList("ACT ID", "Sex", "Age", "Echo 1: Form date", "Echo 1: Location", "Echo 1: EF",
-		    "Consultation 1: Form date", "Consultation 1: Location", "Consultation 1: MR");
+		List<String> headers = Arrays.asList("ACT ID", "Sex", "Age", "Echo 1: Form saved", "Echo 1: Location", "Echo 1: EF",
+		    "Consultation 1: Form saved", "Consultation 1: Location", "Consultation 1: MR");
 		
 		FormDownload.Table one = new FormDownload().buildPerPatient(choices, null, null, false, false,
 		    filters(null, null, null));

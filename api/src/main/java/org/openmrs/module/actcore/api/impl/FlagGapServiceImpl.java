@@ -136,6 +136,11 @@ public class FlagGapServiceImpl extends BaseOpenmrsService implements FlagGapSer
 			Context.removeProxyPrivilege(PrivilegeConstants.GET_CONCEPTS);
 		}
 		final Comparator<Encounter> byDay = EncounterDay.order(days);
+		List<FlagGap> dated = new ArrayList<FlagGap>();
+		for (FlagGap gap : gaps) {
+			dated.add(new FlagGap(gap.getEncounter(), gap.getQuestion(), days.get(gap.getEncounter())));
+		}
+		gaps = dated;
 		Collections.sort(gaps, new Comparator<FlagGap>() {
 			
 			@Override

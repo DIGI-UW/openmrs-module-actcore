@@ -259,15 +259,19 @@ class FormDownload {
 			}
 		}
 		patientHeaders(table, identifying, attributeTypes);
-		table.headers.addAll(Arrays.asList("Form date", "Location"));
+		table.headers.addAll(Arrays.asList("Form saved", "Location"));
 		table.headers.addAll(labels);
 		
 		List<Encounter> encounters = encounters(form, from, to, researchOnly, new Filters(filters));
 		Map<Integer, Map<Integer, List<Obs>>> answers = answers(encounters, concepts);
+		// The age on the day the form records, such as its Date of Consultation Visit, else on the day it
+		// was saved (AR-273).
+		Map<Encounter, LocalDate> days = EncounterDay.recorded(null, encounters);
 		for (Encounter encounter : encounters) {
 			Patient patient = encounter.getPatient();
 			List<String> row = new ArrayList<String>();
-			Integer age = patient.getBirthdate() == null ? null : patient.getAge(encounter.getEncounterDatetime());
+			Date ageOn = days.containsKey(encounter) ? startOf(days.get(encounter)) : encounter.getEncounterDatetime();
+			Integer age = patient.getBirthdate() == null ? null : patient.getAge(ageOn);
 			patientCells(row, table.patient, patient, age, identifying, attributeTypes);
 			row.add(date(encounter.getEncounterDatetime()));
 			row.add(encounter.getLocation() == null ? "" : encounter.getLocation().getName());
@@ -361,7 +365,7 @@ class FormDownload {
 			groups.add(most);
 			for (int n = 1; n <= most; n++) {
 				String prefix = choice.getName() + " " + n + ": ";
-				table.headers.add(prefix + "Form date");
+				table.headers.add(prefix + "Form saved");
 				table.headers.add(prefix + "Location");
 				labels.forEach(label -> table.headers.add(prefix + label));
 			}

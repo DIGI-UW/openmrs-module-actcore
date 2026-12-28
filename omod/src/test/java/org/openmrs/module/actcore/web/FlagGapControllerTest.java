@@ -15,6 +15,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.util.Arrays;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,10 @@ import java.util.UUID;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.openmrs.Concept;
+import org.openmrs.ConceptName;
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
 import org.openmrs.Person;
 import org.openmrs.PersonName;
 import org.openmrs.Privilege;
@@ -31,6 +37,7 @@ import org.openmrs.User;
 import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.UserService;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.actcore.ActCoreConstants;
 import org.openmrs.module.patientflags.Flag;
 import org.openmrs.module.patientflags.api.FlagService;
 import org.openmrs.module.patientflags.evaluator.SQLFlagEvaluator;
@@ -79,6 +86,8 @@ public class FlagGapControllerTest extends BaseModuleWebContextSensitiveTest {
 		Map<String, Object> gap = results.get(0);
 		assertEquals(ENCOUNTER_3, gap.get("encounter"));
 		assertTrue(gap.get("encounterDatetime").toString().startsWith("2008-08-01T00:00:00.000"));
+		assertTrue(gap.containsKey("clinicianDate"));
+		assertNull(gap.get("clinicianDate"));
 		assertEquals(BASIC_FORM, ((Map<String, Object>) gap.get("form")).get("uuid"));
 		assertEquals("Basic Form", ((Map<String, Object>) gap.get("form")).get("display"));
 		assertEquals(WEIGHT, ((Map<String, Object>) gap.get("concept")).get("uuid"));
@@ -88,6 +97,31 @@ public class FlagGapControllerTest extends BaseModuleWebContextSensitiveTest {
 		Set<String> ref = new HashSet<String>(Arrays.asList("uuid", "display", "links"));
 		assertEquals(ref, ((Map<String, Object>) gap.get("form")).keySet());
 		assertEquals(ref, ((Map<String, Object>) gap.get("concept")).keySet());
+	}
+	
+	@Test
+	public void givesTheDayTheFormRecordsBesideWhenItWasSaved() {
+		// AR-273: the consultation of 25 Jul 2008 was typed in on 1 Aug 2008.
+		configureOneGap();
+		Concept visitDate = new Concept();
+		visitDate.addName(new ConceptName("Date of consultation visit " + System.nanoTime(), Context.getLocale()));
+		visitDate.setDatatype(Context.getConceptService().getConceptDatatypeByName("Date"));
+		visitDate.setConceptClass(Context.getConceptService().getConceptClass(1));
+		Context.getConceptService().saveConcept(visitDate);
+		Context.getAdministrationService().setGlobalProperty(ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT,
+		    visitDate.getUuid());
+		Encounter encounter = Context.getEncounterService().getEncounterByUuid(ENCOUNTER_3);
+		Obs date = new Obs(encounter.getPatient(), visitDate, encounter.getEncounterDatetime(), encounter.getLocation());
+		date.setEncounter(encounter);
+		date.setValueDatetime(new GregorianCalendar(2008, Calendar.JULY, 25).getTime());
+		Context.getObsService().saveObs(date, null);
+		authenticateWith("View Patient Flags", "Get Patients", "Get Encounters", "Get Concepts");
+		
+		Map<String, Object> gap = ((List<Map<String, Object>>) controller.getGaps(PATIENT_7, flag.getUuid()).get("results"))
+		        .get(0);
+		
+		assertEquals("2008-07-25", gap.get("clinicianDate"));
+		assertTrue(gap.get("encounterDatetime").toString().startsWith("2008-08-01T00:00:00.000"));
 	}
 	
 	@Test
