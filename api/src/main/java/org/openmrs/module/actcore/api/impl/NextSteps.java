@@ -210,7 +210,10 @@ class NextSteps {
 		if (visit != null) {
 			for (Encounter encounter : encounters) {
 				// Keep the today filter: the ACT app never ends a visit, so one visit can hold weeks of forms.
-				if (visit.equals(encounter.getVisit()) && day(encounter.getEncounterDatetime()).equals(today)) {
+				// A form saved today that records an earlier day, such as from a paper record, is not this
+				// visit's (AR-272).
+				if (visit.equals(encounter.getVisit()) && day(encounter.getEncounterDatetime()).equals(today)
+				        && days.get(encounter).equals(today)) {
 					thisVisit.add(encounter);
 					for (Map.Entry<String, EncounterType> type : types.entrySet()) {
 						if (type.getValue().equals(encounter.getEncounterType())) {
@@ -494,11 +497,13 @@ class NextSteps {
 	
 	private String inrReason() {
 		String nextInr = property(ActCoreConstants.GP_NEXT_STEPS_NEXT_INR_DATE_CONCEPT);
+		// From the latest INR form by its Date Tested, not the last saved: an older result entered
+		// afterwards does not replace a newer next INR date (AR-272).
 		Obs latest = null;
 		for (Encounter encounter : encounters) {
 			for (Obs obs : obsOf(encounter)) {
-				if (obs.getConcept().getUuid().equals(nextInr) && obs.getValueDatetime() != null
-				        && (latest == null || !obs.getObsDatetime().before(latest.getObsDatetime()))) {
+				if (obs.getConcept().getUuid().equals(nextInr) && obs.getValueDatetime() != null && (latest == null
+				        || !encounter.equals(latest.getEncounter()) || obs.getObsId() > latest.getObsId())) {
 					latest = obs;
 				}
 			}

@@ -95,6 +95,23 @@ public class NextConsultationContextTest extends BaseModuleContextSensitiveTest 
 	}
 	
 	@Test
+	public void of_shouldTakeTheLatestConsultationByItsDateOfConsultationVisitNotTheLastSaved() {
+		// AR-272: the visit 10 days ago was typed in then; a visit 30 days ago was typed in only 2 days ago.
+		Encounter recent = encounter(7, 10);
+		Obs recentDate = answer(recent, visitDate, null);
+		recentDate.setValueDatetime(at(10));
+		Context.getObsService().saveObs(recentDate, null);
+		review(recent, 3.0, weeks);
+		Encounter older = encounter(7, 2);
+		Obs olderDate = answer(older, visitDate, null);
+		olderDate.setValueDatetime(at(30));
+		Context.getObsService().saveObs(olderDate, null);
+		review(older, 1.0, weeks);
+		
+		assertEquals(TODAY.plusDays(11), next(7));
+	}
+	
+	@Test
 	public void of_shouldReadEachPeriod() {
 		Encounter consultation = encounter(7, 40);
 		review(consultation, 30.0, days);

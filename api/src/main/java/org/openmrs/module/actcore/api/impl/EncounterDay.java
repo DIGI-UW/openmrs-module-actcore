@@ -11,16 +11,23 @@ package org.openmrs.module.actcore.api.impl;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
+import org.openmrs.Concept;
 import org.openmrs.Encounter;
 import org.openmrs.Obs;
+import org.openmrs.Patient;
+import org.openmrs.Person;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.actcore.ActCoreConstants;
 
@@ -28,9 +35,9 @@ import org.openmrs.module.actcore.ActCoreConstants;
  * Dates an encounter by the day its form records, the clinician's date, rather than by when the
  * form was saved. The forms leave the encounter's own date to the moment of saving, which falls on
  * a later day when a visit is entered afterwards or saved west of the server (AR-258, AR-271). The
- * day is the Date of Consultation Visit, Date of Injection, Date of Adherence Estimate or Date of
- * Echocardiogram the encounter records, as their global properties name them, and else the day it
- * was saved.
+ * day is the Date of Consultation Visit, Date of Injection, Date of Adherence Estimate, Date of
+ * Echocardiogram, Date Tested, Date of Procedure, Date Admitted or Date of Service the encounter
+ * records, as their global properties name them, and else the day it was saved (AR-272).
  */
 final class EncounterDay {
 	
@@ -45,7 +52,9 @@ final class EncounterDay {
 		Set<String> uuids = new HashSet<String>();
 		for (String name : new String[] { ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT,
 		        ActCoreConstants.GP_ADHERENCE_INJECTION_DATE_CONCEPT, ActCoreConstants.GP_ADHERENCE_ESTIMATE_DATE_CONCEPT,
-		        ActCoreConstants.GP_NEXT_STEPS_ECHO_DATE_CONCEPT }) {
+		        ActCoreConstants.GP_NEXT_STEPS_ECHO_DATE_CONCEPT, ActCoreConstants.GP_INR_DATE_TESTED_CONCEPT,
+		        ActCoreConstants.GP_PROCEDURE_DATE_CONCEPT, ActCoreConstants.GP_ADMISSION_DATE_CONCEPT,
+		        ActCoreConstants.GP_SERVICE_DATE_CONCEPT }) {
 			String uuid = StringUtils.trimToNull(Context.getAdministrationService().getGlobalProperty(name));
 			if (uuid != null) {
 				uuids.add(uuid);
@@ -71,6 +80,37 @@ final class EncounterDay {
 			}
 		}
 		return dated != null ? dated : day(encounter.getEncounterDatetime());
+	}
+	
+	/**
+	 * Gets the day each encounter records, the latest of the date questions it answers, for the
+	 * encounters that answer one; the others are left out. The caller must hold Get Observations and
+	 * Get Concepts.
+	 *
+	 * @param patient the patient whose encounters they are
+	 * @param encounters the encounters
+	 */
+	static Map<Encounter, LocalDate> recorded(Patient patient, List<Encounter> encounters) {
+		Map<Encounter, LocalDate> days = new HashMap<Encounter, LocalDate>();
+		List<Concept> questions = new ArrayList<Concept>();
+		for (String uuid : dateConcepts()) {
+			Concept question = Context.getConceptService().getConceptByUuid(uuid);
+			if (question != null) {
+				questions.add(question);
+			}
+		}
+		if (questions.isEmpty() || encounters.isEmpty()) {
+			return days;
+		}
+		for (Obs obs : Context.getObsService().getObservations(Collections.<Person> singletonList(patient), encounters,
+		    questions, null, null, null, null, null, null, null, null, false)) {
+			if (obs.getValueDatetime() != null) {
+				LocalDate day = day(obs.getValueDatetime());
+				LocalDate dated = days.get(obs.getEncounter());
+				days.put(obs.getEncounter(), dated == null || day.isAfter(dated) ? day : dated);
+			}
+		}
+		return days;
 	}
 	
 	/**

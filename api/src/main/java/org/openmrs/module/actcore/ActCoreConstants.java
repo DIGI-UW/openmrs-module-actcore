@@ -102,6 +102,14 @@ public final class ActCoreConstants {
 	
 	public static final String GP_NEXT_STEPS_NEXT_INR_DATE_CONCEPT = "actcore.nextSteps.nextInrDateConcept";
 	
+	public static final String GP_INR_DATE_TESTED_CONCEPT = "actcore.inr.dateTestedConcept";
+	
+	public static final String GP_PROCEDURE_DATE_CONCEPT = "actcore.procedure.dateConcept";
+	
+	public static final String GP_ADMISSION_DATE_CONCEPT = "actcore.admission.dateConcept";
+	
+	public static final String GP_SERVICE_DATE_CONCEPT = "actcore.service.dateConcept";
+	
 	public static final String GP_CONSULTATION_NEXT_AMOUNT_CONCEPT = "actcore.consultation.nextAmountConcept";
 	
 	public static final String GP_CONSULTATION_NEXT_PERIOD_CONCEPT = "actcore.consultation.nextPeriodConcept";
