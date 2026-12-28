@@ -266,6 +266,36 @@ public class NextStepsContextTest extends AdherenceContextTest {
 	}
 	
 	@Test
+	public void of_shouldHoldBpgAsTheBannerDoesWhenAConsultationDatedBeforeTheAnaphylaxisIsEnteredAfterIt() {
+		// AR-271: the anaphylaxis form was 10 days ago; the consultation, typed in 5 days ago, was 20 days
+		// ago.
+		lastGiven(36);
+		echoed(at(30));
+		answered(encounterOf(bpg, 10), tolerance, anaphylaxis);
+		dated(encounterOf(consult, 5), 20);
+		
+		assertHeldOnTheCardAndTheBanner(true);
+		assertEquals("Anaphylaxis reported after BPG: review before the next dose", step("consult").getReason());
+	}
+	
+	@Test
+	public void of_shouldLiftTheBpgHoldAsTheBannerDoesWhenAConsultationAfterTheAnaphylaxisWasEnteredBeforeIt() {
+		// AR-271: the consultation 5 days ago was typed in at once; the injection 10 days ago was typed in
+		// only today, so it was saved after the consultation that reviewed it.
+		lastGiven(36);
+		echoed(at(30));
+		dated(encounterOf(consult, 5), 5);
+		Encounter injection = encounterOf(bpg, 0);
+		given(injection, 10);
+		answered(injection, tolerance, anaphylaxis);
+		
+		assertFalse(refresh.getProphylaxisSummary(patient, TODAY).isBpgOnHold());
+		for (NextStep step : steps()) {
+			assertFalse(step.getKey() + " asks for a review", step.getReason().startsWith("Anaphylaxis reported"));
+		}
+	}
+	
+	@Test
 	public void of_shouldLeaveBpgUnheldAsTheBannerDoesWhenTheAnaphylaxisAnswerIsOnAnotherForm() {
 		lastGiven(36);
 		echoed(at(30));

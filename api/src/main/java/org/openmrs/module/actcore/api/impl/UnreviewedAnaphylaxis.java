@@ -9,9 +9,15 @@
  */
 package org.openmrs.module.actcore.api.impl;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openmrs.Concept;
@@ -26,9 +32,10 @@ import org.openmrs.util.PrivilegeConstants;
 
 /**
  * Tells whether a patient's latest BPG Delivery form that recorded anaphylaxis has not yet been
- * followed by an RHD Consultation Visit. Encounters are ordered by date and then by id. It reads
- * the encounter types and the anaphylaxis answer from the same global properties that Next steps
- * reads.
+ * followed by an RHD Consultation Visit. Encounters are ordered as Next steps orders them: by the
+ * day the form records (Date of Injection, Date of Consultation Visit), else the day it was saved,
+ * then by when they were saved and by id (AR-271). It reads the encounter types and the anaphylaxis
+ * answer from the same global properties that Next steps reads.
  */
 final class UnreviewedAnaphylaxis {
 	
@@ -50,12 +57,13 @@ final class UnreviewedAnaphylaxis {
 			if (bpg == null || answer == null) {
 				return false;
 			}
+			Comparator<Encounter> later = EncounterDay.order(days(patient));
 			Encounter trigger = null;
 			for (Obs obs : Context.getObsService().getObservations(Collections.<Person> singletonList(patient), null, null,
 			    Collections.singletonList(answer), null, null, null, null, null, null, null, false)) {
 				Encounter encounter = obs.getEncounter();
 				if (encounter != null && !encounter.getVoided() && bpg.equals(encounter.getEncounterType())
-				        && (trigger == null || later(encounter, trigger))) {
+				        && (trigger == null || later.compare(encounter, trigger) > 0)) {
 					trigger = encounter;
 				}
 			}
@@ -63,7 +71,8 @@ final class UnreviewedAnaphylaxis {
 				return false;
 			}
 			for (Encounter encounter : Context.getEncounterService().getEncountersByPatient(patient)) {
-				if (encounter.getEncounterType().equals(consult) && later(encounter, trigger)) {
+				if (!encounter.getVoided() && encounter.getEncounterType().equals(consult)
+				        && later.compare(encounter, trigger) > 0) {
 					return false;
 				}
 			}
@@ -76,9 +85,26 @@ final class UnreviewedAnaphylaxis {
 		}
 	}
 	
-	private static boolean later(Encounter a, Encounter b) {
-		int byDate = a.getEncounterDatetime().compareTo(b.getEncounterDatetime());
-		return byDate != 0 ? byDate > 0 : a.getEncounterId() > b.getEncounterId();
+	/**
+	 * Gets the day of each of the patient's encounters that answers a date question; the others are
+	 * dated by the day they were saved.
+	 */
+	private static Map<Encounter, LocalDate> days(Patient patient) {
+		Set<String> dateConcepts = EncounterDay.dateConcepts();
+		Map<Encounter, List<Obs>> dates = new HashMap<Encounter, List<Obs>>();
+		for (Obs obs : Context.getObsService().getObservationsByPerson(patient)) {
+			if (!obs.getVoided() && obs.getEncounter() != null && dateConcepts.contains(obs.getConcept().getUuid())) {
+				if (!dates.containsKey(obs.getEncounter())) {
+					dates.put(obs.getEncounter(), new ArrayList<Obs>());
+				}
+				dates.get(obs.getEncounter()).add(obs);
+			}
+		}
+		Map<Encounter, LocalDate> days = new HashMap<Encounter, LocalDate>();
+		for (Map.Entry<Encounter, List<Obs>> entry : dates.entrySet()) {
+			days.put(entry.getKey(), EncounterDay.of(entry.getKey(), entry.getValue(), dateConcepts));
+		}
+		return days;
 	}
 	
 	/**

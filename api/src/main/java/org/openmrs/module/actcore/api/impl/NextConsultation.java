@@ -10,7 +10,7 @@
 package org.openmrs.module.actcore.api.impl;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -30,9 +30,10 @@ import org.openmrs.util.PrivilegeConstants;
 /**
  * Works out the date a patient's next cardiology review is due, as the registry report's
  * next_consultation_date and the RHD cardiology follow-up due flag work it out. The date is the
- * Next Consultation Time Amount on the patient's latest consultation, counted from that encounter's
- * date in the Time Period recorded on the same encounter. A latest consultation that leaves them
- * blank dates no review: an earlier consultation's answer is not reused (AR-253).
+ * Next Consultation Time Amount on the patient's latest consultation, counted from its Date of
+ * Consultation Visit (else the day it was saved, AR-271) in the Time Period recorded on the same
+ * encounter. A latest consultation that leaves them blank dates no review: an earlier
+ * consultation's answer is not reused (AR-253).
  */
 final class NextConsultation {
 	
@@ -68,12 +69,14 @@ final class NextConsultation {
 	public static LocalDate of(Patient patient) {
 		Concept amount;
 		Concept period;
+		Concept visitDate;
 		EncounterType type;
 		boolean enrolled;
 		proxyReads(true);
 		try {
 			amount = concept(ActCoreConstants.GP_CONSULTATION_NEXT_AMOUNT_CONCEPT);
 			period = concept(ActCoreConstants.GP_CONSULTATION_NEXT_PERIOD_CONCEPT);
+			visitDate = concept(ActCoreConstants.GP_ADHERENCE_CONSULTATION_DATE_CONCEPT);
 			type = encounterType(ActCoreConstants.GP_CONSULTATION_ENCOUNTER_TYPE);
 			enrolled = onRegistry(patient);
 		}
@@ -89,14 +92,21 @@ final class NextConsultation {
 		if (latest == null) {
 			return null;
 		}
+		List<Concept> questions = new ArrayList<Concept>(Arrays.asList(amount, period));
+		if (visitDate != null) {
+			questions.add(visitDate);
+		}
 		List<Obs> answers = Context.getObsService().getObservations(Collections.<Person> singletonList(patient),
-		    Collections.singletonList(latest), Arrays.asList(amount, period), null, null, null, null, null, null, null, null,
-		    false);
+		    Collections.singletonList(latest), questions, null, null, null, null, null, null, null, null, false);
 		// Only an amount whose encounter also records a period counts, as the report's join requires.
 		Obs value = null;
 		Concept unit = null;
+		LocalDate seen = null;
 		for (Obs obs : answers) {
-			if (obs.getConcept().equals(amount) && obs.getValueNumeric() != null
+			if (visitDate != null && obs.getConcept().equals(visitDate) && obs.getValueDatetime() != null) {
+				LocalDate day = EncounterDay.day(obs.getValueDatetime());
+				seen = seen == null || day.isAfter(seen) ? day : seen;
+			} else if (obs.getConcept().equals(amount) && obs.getValueNumeric() != null
 			        && (value == null || obs.getObsId() > value.getObsId())) {
 				value = obs;
 			} else if (obs.getConcept().equals(period) && obs.getValueCoded() != null && unit == null) {
@@ -106,7 +116,8 @@ final class NextConsultation {
 		if (value == null || unit == null) {
 			return null;
 		}
-		return after(latest, Math.round(value.getValueNumeric()), unit);
+		return after(seen != null ? seen : EncounterDay.day(latest.getEncounterDatetime()),
+		    Math.round(value.getValueNumeric()), unit);
 	}
 	
 	/**
@@ -129,8 +140,7 @@ final class NextConsultation {
 		return byDate != 0 ? byDate > 0 : a.getEncounterId() > b.getEncounterId();
 	}
 	
-	private static LocalDate after(Encounter encounter, long amount, Concept period) {
-		LocalDate seen = encounter.getEncounterDatetime().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+	private static LocalDate after(LocalDate seen, long amount, Concept period) {
 		String unit = period.getUuid();
 		if (DAYS.equals(unit)) {
 			return seen.plusDays(amount);
