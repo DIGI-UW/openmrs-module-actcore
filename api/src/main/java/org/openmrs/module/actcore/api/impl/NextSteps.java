@@ -92,6 +92,8 @@ class NextSteps {
 	
 	private Map<Encounter, List<Obs>> obsByEncounter;
 	
+	private Comparator<Encounter> byDay;
+	
 	private List<Encounter> referTriggers;
 	
 	private Date referFlagSince;
@@ -181,7 +183,6 @@ class NextSteps {
 				encounters.add(encounter);
 			}
 		}
-		Collections.sort(encounters, BY_DATE);
 		// From the database, not each encounter's obs set, which can lag obs saved on their own.
 		obsByEncounter = new HashMap<Encounter, List<Obs>>();
 		for (Obs obs : Context.getObsService().getObservationsByPerson(patient)) {
@@ -192,6 +193,15 @@ class NextSteps {
 				obsByEncounter.get(obs.getEncounter()).add(obs);
 			}
 		}
+		// In the order of the days the forms record, not of saving: a consultation entered after an
+		// anaphylaxis but dated before it did not review it (AR-271).
+		Set<String> dateConcepts = EncounterDay.dateConcepts();
+		Map<Encounter, LocalDate> days = new HashMap<Encounter, LocalDate>();
+		for (Encounter encounter : encounters) {
+			days.put(encounter, EncounterDay.of(encounter, obsOf(encounter), dateConcepts));
+		}
+		byDay = EncounterDay.order(days);
+		Collections.sort(encounters, byDay);
 		referTriggers = new ArrayList<Encounter>();
 		referFlagSince = null;
 		thisVisit = new HashSet<Encounter>();
@@ -549,16 +559,15 @@ class NextSteps {
 	}
 	
 	/**
-	 * Finds the form of the latest oral adherence estimate when the patient is on an oral regimen and
-	 * that estimate is below the threshold. It is null otherwise.
+	 * Finds the form of the latest oral adherence estimate, by its Date of Adherence Estimate, when the
+	 * patient is on an oral regimen and that estimate is below the threshold. It is null otherwise.
 	 */
 	private Encounter lowAdherence() {
 		String estimate = property(ActCoreConstants.GP_ADHERENCE_ESTIMATE_CONCEPT);
 		Obs latest = null;
 		for (Encounter encounter : encounters) {
 			for (Obs obs : obsOf(encounter)) {
-				if (obs.getConcept().getUuid().equals(estimate) && obs.getValueNumeric() != null && (latest == null
-				        || !encounter.getEncounterDatetime().before(latest.getEncounter().getEncounterDatetime()))) {
+				if (obs.getConcept().getUuid().equals(estimate) && obs.getValueNumeric() != null) {
 					latest = obs;
 				}
 			}
@@ -570,14 +579,15 @@ class NextSteps {
 	}
 	
 	/**
-	 * Tells how a consultation after the trigger, ordered by BY_DATE, reviewed it: in an encounter
-	 * outside this visit, in this visit, or not at all.
+	 * Tells how a consultation after the trigger reviewed it: in an encounter outside this visit, in
+	 * this visit, or not at all. After means a later Date of Consultation Visit than the trigger's own
+	 * date, or on the same day saved after it.
 	 */
 	private Review reviewOf(Encounter trigger) {
 		EncounterType consult = types.get("consult");
 		Review review = Review.NONE;
 		for (Encounter encounter : encounters) {
-			if (consult != null && consult.equals(encounter.getEncounterType()) && BY_DATE.compare(encounter, trigger) > 0) {
+			if (consult != null && consult.equals(encounter.getEncounterType()) && byDay.compare(encounter, trigger) > 0) {
 				if (!thisVisit.contains(encounter)) {
 					return Review.BEFORE_THIS_VISIT;
 				}
@@ -687,15 +697,6 @@ class NextSteps {
 		}
 		return pairs;
 	}
-	
-	private static final Comparator<Encounter> BY_DATE = new Comparator<Encounter>() {
-		
-		@Override
-		public int compare(Encounter a, Encounter b) {
-			int byDate = a.getEncounterDatetime().compareTo(b.getEncounterDatetime());
-			return byDate != 0 ? byDate : a.getEncounterId().compareTo(b.getEncounterId());
-		}
-	};
 	
 	private static final Comparator<Encounter> BY_SAVED = new Comparator<Encounter>() {
 		
