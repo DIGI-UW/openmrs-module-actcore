@@ -57,22 +57,24 @@ public class ScreeningCountController extends ActCoreRestController {
 	 * Gets the clinic's counts for the month.
 	 *
 	 * @param clinic the clinic's location uuid
-	 * @param month the month as YYYY-MM
+	 * @param month the month as YYYY-MM; blank for the last month ended on the server's calendar
 	 * @return the clinic, the month, whether it was saved, each column's count, all zero when it was
-	 *         not, and the notes
+	 *         not, the notes, and the server's current month as {@code currentMonth}
 	 * @throws APIAuthenticationException when the user lacks
 	 *             {@link ActCorePrivileges#SCREENING_COUNTS}, {@link ActCorePrivileges#DASHBOARD} and
 	 *             {@link ActCorePrivileges#ENTER_SCREENING_COUNTS}, or is a site administrator without
 	 *             the clinic on their account
-	 * @throws IllegalRequestException when the clinic or month is blank or not recognised; a request
-	 *             without one of them is answered with 400 before this method runs
+	 * @throws IllegalRequestException when the clinic is blank or not recognised, or the month is not
+	 *             recognised; a request without the clinic is answered with 400 before this method runs
 	 */
 	@RequestMapping(method = RequestMethod.GET)
 	@ResponseBody
-	public SimpleObject get(@RequestParam("clinic") String clinic, @RequestParam("month") String month) {
+	public SimpleObject get(@RequestParam("clinic") String clinic,
+	        @RequestParam(value = "month", required = false) String month) {
 		Location location = clinicOf(clinic);
-		YearMonth yearMonth = month("month", month, null);
-		return describe(location, yearMonth, service().getMonth(location, yearMonth));
+		YearMonth current = YearMonth.now();
+		YearMonth yearMonth = month("month", month, current.minusMonths(1));
+		return describe(location, yearMonth, service().getMonth(location, yearMonth), current);
 	}
 	
 	/**
@@ -99,20 +101,22 @@ public class ScreeningCountController extends ActCoreRestController {
 		YearMonth yearMonth = month("month", month, null);
 		Object notes = body == null ? null : body.get("notes");
 		service().saveMonth(location, yearMonth, counts(body), notes == null ? null : notes.toString());
-		return describe(location, yearMonth, service().getMonth(location, yearMonth));
+		return describe(location, yearMonth, service().getMonth(location, yearMonth), YearMonth.now());
 	}
 	
 	/**
 	 * Gets the sums of the counts from startMonth to endMonth, both included, of the clinics given or
-	 * of every clinic. Without months, the range is the twelve months up to and including this one.
+	 * of every clinic. Without months, the range is the twelve months up to and including the last one
+	 * ended on the server's calendar.
 	 *
 	 * @param clinics the clinics' location uuids, or none for no clinic filter; a site administrator's
 	 *            are limited to the clinics on their account, which none stands for, and one of those
 	 *            that names no location any more is skipped
 	 * @param startMonth the first month as YYYY-MM; blank for eleven months before the end
-	 * @param endMonth the last month as YYYY-MM; blank for this month
+	 * @param endMonth the last month as YYYY-MM; blank for the last month ended
 	 * @return the months, how many clinic months were saved, the totals screened, female, positive,
-	 *         negative and by age group, and the screened by setting
+	 *         negative and by age group, the screened by setting, and the server's current month as
+	 *         {@code currentMonth}
 	 * @throws APIAuthenticationException when the user lacks
 	 *             {@link ActCorePrivileges#SCREENING_COUNTS}, {@link ActCorePrivileges#DASHBOARD} and
 	 *             {@link ActCorePrivileges#ENTER_SCREENING_COUNTS}
@@ -124,7 +128,8 @@ public class ScreeningCountController extends ActCoreRestController {
 	public SimpleObject summary(@RequestParam(value = "clinic", required = false) String[] clinics,
 	        @RequestParam(value = "startMonth", required = false) String startMonth,
 	        @RequestParam(value = "endMonth", required = false) String endMonth) {
-		YearMonth end = month("endMonth", endMonth, YearMonth.now());
+		YearMonth current = YearMonth.now();
+		YearMonth end = month("endMonth", endMonth, current.minusMonths(1));
 		YearMonth start = month("startMonth", startMonth, end.minusMonths(11));
 		if (start.isAfter(end)) {
 			throw new IllegalRequestException("startMonth is after endMonth");
@@ -139,12 +144,13 @@ public class ScreeningCountController extends ActCoreRestController {
 		        .add("females", summary.total("females")).add("positive", summary.positive())
 		        .add("negative", summary.negative()).add("children", summary.total("children"))
 		        .add("adolescents", summary.total("adolescents")).add("adults", summary.total("adults"))
-		        .add("settings", settings);
+		        .add("settings", settings).add("currentMonth", current.format(MONTH));
 	}
 	
-	private static SimpleObject describe(Location clinic, YearMonth month, ScreeningCountMonth counts) {
+	private static SimpleObject describe(Location clinic, YearMonth month, ScreeningCountMonth counts, YearMonth current) {
 		return new SimpleObject().add("clinic", clinic.getUuid()).add("month", month.format(MONTH))
-		        .add("saved", counts.isSaved()).add("counts", counts.getCounts()).add("notes", counts.getNotes());
+		        .add("saved", counts.isSaved()).add("counts", counts.getCounts()).add("notes", counts.getNotes())
+		        .add("currentMonth", current.format(MONTH));
 	}
 	
 	private static Map<String, Integer> counts(Map<String, Object> body) {

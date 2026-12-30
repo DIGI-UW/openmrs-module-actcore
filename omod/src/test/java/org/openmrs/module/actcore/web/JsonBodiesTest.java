@@ -261,7 +261,7 @@ public class JsonBodiesTest extends BaseModuleWebContextSensitiveTest {
 		
 		assertEquals(
 		    "{\"clinic\":\"" + CLINIC + "\",\"month\":\"2026-08\",\"saved\":true,\"counts\":{\"school_screened\":40,"
-		            + "\"school_positive\":1},\"notes\":\"Two schools\"}",
+		            + "\"school_positive\":1},\"notes\":\"Two schools\",\"currentMonth\":\"" + YearMonth.now() + "\"}",
 		    get("/rest/v1/actcore/screeningcounts", "clinic", CLINIC, "month", "2026-08"));
 		assertEquals(CLINIC, ((Location) calls.get("getMonth")[0]).getUuid());
 		assertEquals(YearMonth.of(2026, 8), calls.get("getMonth")[1]);
@@ -280,7 +280,7 @@ public class JsonBodiesTest extends BaseModuleWebContextSensitiveTest {
 		assertEquals(
 		    "{\"startMonth\":\"2026-01\",\"endMonth\":\"2026-06\",\"months\":4,\"screened\":21,\"females\":33,"
 		            + "\"positive\":36,\"negative\":-15,\"children\":24,\"adolescents\":27,\"adults\":30,\"settings\":"
-		            + "{\"school\":1,\"community\":7,\"facility\":13}}",
+		            + "{\"school\":1,\"community\":7,\"facility\":13},\"currentMonth\":\"" + YearMonth.now() + "\"}",
 		    get("/rest/v1/actcore/screeningcounts/summary", "startMonth", "2026-01", "endMonth", "2026-06"));
 	}
 	

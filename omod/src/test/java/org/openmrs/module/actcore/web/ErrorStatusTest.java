@@ -853,7 +853,7 @@ public class ErrorStatusTest extends BaseModuleWebContextSensitiveTest {
 		MockHttpServletRequest mistyped = get("/rest/v1/actcore/activity");
 		mistyped.setParameter("startIndex", "abc");
 		MockHttpServletRequest missing = get("/rest/v1/actcore/screeningcounts");
-		missing.setParameter("clinic", "x");
+		missing.setParameter("month", "2026-08");
 		return new Object[][] { { 400, mistyped, "a mistyped parameter" }, { 400, missing, "a missing parameter" },
 		        { 400, post("/rest/v1/actcore/studies", "{\"name\":\" \"}"), "a refused study" },
 		        { 400, post("/rest/v1/actcore/studies", ""), "a missing body" },

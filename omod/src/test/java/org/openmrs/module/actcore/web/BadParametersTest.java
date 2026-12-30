@@ -64,7 +64,7 @@ public class BadParametersTest extends BaseModuleWebContextSensitiveTest {
 	@Test
 	public void answersAMissingRequiredParameterWithABadRequest() throws Exception {
 		MockHttpServletRequest request = get("/rest/v1/actcore/screeningcounts");
-		request.setParameter("clinic", "x");
+		request.setParameter("month", "2026-08");
 		
 		MockHttpServletResponse response = dispatch(request);
 		
